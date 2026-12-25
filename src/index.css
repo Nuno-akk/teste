@@ -1,0 +1,1382 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    forced-color-adjust: none;
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Stage Dark Console Surface Layers (grandMA3 / Onyx / ChamSys inspired) */
+    --stage-base: #07090d;
+    --stage-panel: #131823;
+    --stage-card: #1d2433;
+    --stage-well: #05070a;
+    --stage-border: rgba(148, 197, 255, 0.2);
+    --stage-border-strong: rgba(56, 189, 248, 0.36);
+
+    /* Semantic Live Console Accents */
+    --stage-cyan: #00b4ff;
+    --stage-green: #10b981;
+    --stage-amber: #f59e0b;
+    --stage-red: #ef4444;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--stage-base);
+    color: #f1f5f9;
+    forced-color-adjust: none;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Responsive Proportional Typography & No-Wrap Numeric Readouts */
+@layer components {
+  .console-readout {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(0.7rem, 0.8vw, 0.8rem);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .console-readout-compact {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(0.656rem, 0.72vw, 0.75rem);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .console-fader-label {
+    font-size: clamp(0.656rem, 0.74vw, 0.75rem);
+    line-height: 1.25;
+  }
+
+  .console-btn-compact {
+    font-size: clamp(0.625rem, 0.68vw, 0.72rem);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+/* Reusable Stage Dark Console Surfaces */
+.console-panel {
+  background-color: var(--stage-panel);
+  border: 1px solid var(--stage-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px rgba(var(--stage-glow-rgb, 0, 180, 255), 0.06),
+    0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.console-card {
+  background-color: var(--stage-card);
+  border: 1px solid var(--stage-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 14px rgba(0, 0, 0, 0.36);
+}
+
+.console-well {
+  background-color: var(--stage-well);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* Tactile Fader Cap Grip Texture */
+.console-fader-cap {
+  background: linear-gradient(180deg, #3b4252 0%, #242936 46%, #141821 100%);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.85),
+    0 1px 2px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* Custom tactile hardware horizontal fader tracks */
+input[type="range"].console-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].console-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--slider-color, #00b4ff) 0%,
+    var(--slider-color, #00b4ff) var(--slider-pct, 0%),
+    #06070a var(--slider-pct, 0%),
+    #06070a 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+  transition: background 0.1s ease;
+}
+
+input[type="range"].console-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--slider-color, #00b4ff) 0%,
+    var(--slider-color, #00b4ff) var(--slider-pct, 0%),
+    #06070a var(--slider-pct, 0%),
+    #06070a 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+input[type="range"].console-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3b4252 0%, #202633 50%, #141821 100%);
+  border: 1.5px solid var(--slider-color, #94a3b8);
+  margin-top: -8px;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.8),
+    0 0 10px var(--slider-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+input[type="range"].console-slider::-moz-range-thumb {
+  width: 20px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3b4252 0%, #202633 50%, #141821 100%);
+  border: 1.5px solid var(--slider-color, #94a3b8);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.8),
+    0 0 10px var(--slider-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+input[type="range"].console-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.06);
+  border-color: #ffffff;
+}
+
+input[type="range"].console-slider:focus-visible {
+  outline: none;
+}
+
+input[type="range"].console-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--slider-glow, rgba(0, 180, 255, 0.45));
+}
+
+/* Startup Welcome Screen Fade-In Choreography (compositor-only) */
+@keyframes lv-beam-wash-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lv-logo-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes lv-wordmark-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lv-horizon-fade-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.lv-animate-beam {
+  animation: lv-beam-wash-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lv-animate-logo {
+  animation: lv-logo-fade-in 1.25s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.lv-animate-wordmark {
+  animation: lv-wordmark-fade-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
+}
+
+.lv-animate-horizon {
+  animation: lv-horizon-fade-in 1.05s cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
+}
+
+.lv-animate-actions {
+  animation: lv-wordmark-fade-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) 580ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping,
+  .lv-animate-beam,
+  .lv-animate-logo,
+  .lv-animate-wordmark,
+  .lv-animate-horizon,
+  .lv-animate-actions {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* Scrollbar subtlety */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--stage-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--stage-card);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* =========================================================================
+ * Multi-Theme Console Palettes (zero !important hacks — pure custom props)
+ * ========================================================================= */
+:root {
+  --stage-accent: #00b4ff;
+  --stage-accent-hover: #38c5ff;
+  --stage-glow-rgb: 0, 180, 255;
+}
+
+html[data-theme='amber-console'] {
+  --stage-base: #0c0805;
+  --stage-panel: #1b140e;
+  --stage-card: #281d14;
+  --stage-well: #070403;
+  --stage-border: rgba(251, 191, 36, 0.24);
+  --stage-border-strong: rgba(251, 191, 36, 0.44);
+  --stage-cyan: #f59e0b;
+  --stage-accent: #f59e0b;
+  --stage-accent-hover: #fbbf24;
+  --stage-glow-rgb: 245, 158, 11;
+
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #fde68a;
+  --color-sky-300: #fcd34d;
+  --color-sky-400: #fbbf24;
+  --color-sky-500: #f59e0b;
+  --color-sky-600: #d97706;
+  --color-sky-950: #291805;
+}
+
+html[data-theme='emerald-matrix'] {
+  --stage-base: #050b08;
+  --stage-panel: #101e17;
+  --stage-card: #182c22;
+  --stage-well: #030705;
+  --stage-border: rgba(52, 211, 153, 0.24);
+  --stage-border-strong: rgba(52, 211, 153, 0.44);
+  --stage-cyan: #10b981;
+  --stage-accent: #10b981;
+  --stage-accent-hover: #34d399;
+  --stage-glow-rgb: 16, 185, 129;
+
+  --color-sky-100: #d1fae5;
+  --color-sky-200: #a7f3d0;
+  --color-sky-300: #6ee7b7;
+  --color-sky-400: #34d399;
+  --color-sky-500: #10b981;
+  --color-sky-600: #059669;
+  --color-sky-950: #042218;
+}
+
+html[data-theme='ultraviolet'] {
+  --stage-base: #080510;
+  --stage-panel: #161028;
+  --stage-card: #22193b;
+  --stage-well: #05030a;
+  --stage-border: rgba(192, 132, 252, 0.26);
+  --stage-border-strong: rgba(192, 132, 252, 0.46);
+  --stage-cyan: #c084fc;
+  --stage-accent: #c084fc;
+  --stage-accent-hover: #d8b4fe;
+  --stage-glow-rgb: 192, 132, 252;
+
+  --color-sky-100: #f3e8ff;
+  --color-sky-200: #e9d5ff;
+  --color-sky-300: #d8b4fe;
+  --color-sky-400: #c084fc;
+  --color-sky-500: #a855f7;
+  --color-sky-600: #9333ea;
+  --color-sky-950: #1f0a36;
+}
+
+html[data-theme='crimson-booth'] {
+  --stage-base: #0c0507;
+  --stage-panel: #1f1014;
+  --stage-card: #2e171d;
+  --stage-well: #060203;
+  --stage-border: rgba(251, 113, 133, 0.26);
+  --stage-border-strong: rgba(251, 113, 133, 0.46);
+  --stage-cyan: #fb7185;
+  --stage-accent: #fb7185;
+  --stage-accent-hover: #fda4af;
+  --stage-glow-rgb: 251, 113, 133;
+
+  --color-sky-100: #ffe4e6;
+  --color-sky-200: #fecdd3;
+  --color-sky-300: #fda4af;
+  --color-sky-400: #fb7185;
+  --color-sky-500: #f43f5e;
+  --color-sky-600: #e11d48;
+  --color-sky-950: #2d0711;
+}
+
+html[data-theme='titanium-studio'] {
+  --stage-base: #10151e;
+  --stage-panel: #1f293b;
+  --stage-card: #2a364c;
+  --stage-well: #0b0f17;
+  --stage-border: rgba(186, 214, 245, 0.28);
+  --stage-border-strong: rgba(56, 189, 248, 0.46);
+  --stage-cyan: #38bdf8;
+  --stage-accent: #38bdf8;
+  --stage-accent-hover: #7dd3fc;
+  --stage-glow-rgb: 56, 189, 248;
+}
+
+/* =========================================================================
+ * Realistic Hardware Mixing Desk Themes (Metal, Steel, Carbon, Walnut, Brass)
+ * Pure CSS brushed-metal grain, weaves & machined bevels — zero image deps.
+ * ========================================================================= */
+
+/* 1. Brushed Aluminum — Anodized slate-pewter console faceplate */
+html[data-theme='brushed-aluminum'] {
+  --stage-base: #181d25;
+  --stage-panel: #252d39;
+  --stage-card: #303a48;
+  --stage-well: #0f1319;
+  --stage-border: rgba(226, 232, 240, 0.28);
+  --stage-border-strong: rgba(226, 232, 240, 0.48);
+  --stage-cyan: #38bdf8;
+  --stage-accent: #38bdf8;
+  --stage-accent-hover: #7dd3fc;
+  --stage-glow-rgb: 148, 163, 184;
+
+  --hw-body-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse at 50% 0%, rgba(203, 213, 225, 0.16) 0%, transparent 62%),
+    linear-gradient(180deg, #1d232c 0%, #14181f 100%);
+  --hw-panel-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.036) 0px,
+      rgba(255, 255, 255, 0.036) 1px,
+      rgba(0, 0, 0, 0.055) 1px,
+      rgba(0, 0, 0, 0.055) 3px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0.18) 100%);
+  --hw-bevel-top: rgba(255, 255, 255, 0.28);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.66);
+  --hw-screw-color: rgba(226, 232, 240, 0.34);
+
+  /* Machined Aluminum Buttons & Keycaps */
+  --hw-btn-bg: linear-gradient(180deg, #4b5668 0%, #343d4c 48%, #252c38 100%);
+  --hw-btn-bg-hover: linear-gradient(180deg, #566378 0%, #3c4758 48%, #2b3341 100%);
+  --hw-btn-border: rgba(226, 232, 240, 0.30);
+  --hw-btn-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.62),
+    0 4px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.6),
+    inset 0 2px 4px rgba(0, 0, 0, 0.65);
+
+  /* Sculpted Brushed-Metal Fader Caps & Wells */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      rgba(0, 0, 0, 0.12) 1px,
+      rgba(0, 0, 0, 0.12) 2px
+    ),
+    linear-gradient(180deg, #cbd5e1 0%, #64748b 22%, #334155 52%, #1e293b 86%, #0f172a 100%);
+  --hw-fader-cap-border: rgba(241, 245, 249, 0.55);
+  --hw-well-bg: linear-gradient(180deg, #0b0e14 0%, #121720 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #050a12 0%, #0b1420 100%);
+  --hw-lcd-border: rgba(148, 197, 255, 0.28);
+}
+
+/* 2. Gunmetal Rack — 19" touring steel faceplate w/ orange LEDs */
+html[data-theme='gunmetal-rack'] {
+  --stage-base: #14171c;
+  --stage-panel: #1f242c;
+  --stage-card: #2a303b;
+  --stage-well: #0b0d11;
+  --stage-border: rgba(203, 213, 225, 0.26);
+  --stage-border-strong: rgba(249, 115, 22, 0.52);
+  --stage-cyan: #f97316;
+  --stage-accent: #f97316;
+  --stage-accent-hover: #fb923c;
+  --stage-glow-rgb: 249, 115, 22;
+
+  --color-sky-100: #ffedd5;
+  --color-sky-200: #fed7aa;
+  --color-sky-300: #fdba74;
+  --color-sky-400: #fb923c;
+  --color-sky-500: #f97316;
+  --color-sky-600: #ea580c;
+  --color-sky-950: #2b1204;
+
+  --hw-body-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.020) 0px,
+      rgba(255, 255, 255, 0.020) 1px,
+      rgba(0, 0, 0, 0.09) 1px,
+      rgba(0, 0, 0, 0.09) 2px
+    ),
+    radial-gradient(ellipse at 20% 0%, rgba(148, 163, 184, 0.12) 0%, transparent 55%),
+    linear-gradient(180deg, #181c22 0%, #101216 100%);
+  --hw-panel-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      rgba(0, 0, 0, 0.07) 1px,
+      rgba(0, 0, 0, 0.07) 2px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, transparent 32%, rgba(0, 0, 0, 0.24) 100%);
+  --hw-bevel-top: rgba(255, 255, 255, 0.22);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.78);
+  --hw-screw-color: rgba(148, 163, 184, 0.36);
+
+  /* Heavy Rack Steel Keycaps */
+  --hw-btn-bg: linear-gradient(180deg, #3a404c 0%, #272c35 52%, #1a1e25 100%);
+  --hw-btn-bg-hover: linear-gradient(180deg, #454d5b 0%, #303641 52%, #20252d 100%);
+  --hw-btn-border: rgba(203, 213, 225, 0.26);
+  --hw-btn-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.78),
+    0 4px 10px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.75),
+    inset 0 2px 5px rgba(0, 0, 0, 0.78);
+
+  /* Industrial Touring Fader Caps (gunmetal ribs + orange cap highlight) */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09) 0px,
+      rgba(255, 255, 255, 0.09) 1px,
+      rgba(0, 0, 0, 0.22) 1px,
+      rgba(0, 0, 0, 0.22) 2px
+    ),
+    linear-gradient(180deg, #6b7280 0%, #374151 28%, #1f242c 60%, #0e1014 100%);
+  --hw-fader-cap-border: rgba(249, 115, 22, 0.62);
+  --hw-well-bg: linear-gradient(180deg, #07080b 0%, #0f1217 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #0d0905 0%, #160f08 100%);
+  --hw-lcd-border: rgba(249, 115, 22, 0.34);
+}
+
+/* 3. Carbon Fiber Pro — Woven carbon composite chassis */
+html[data-theme='carbon-desk'] {
+  --stage-base: #0c0e12;
+  --stage-panel: #151820;
+  --stage-card: #1e232e;
+  --stage-well: #06070a;
+  --stage-border: rgba(148, 163, 184, 0.26);
+  --stage-border-strong: rgba(6, 182, 212, 0.56);
+  --stage-cyan: #06b6d4;
+  --stage-accent: #06b6d4;
+  --stage-accent-hover: #22d3ee;
+  --stage-glow-rgb: 6, 182, 212;
+
+  --color-sky-100: #cffafe;
+  --color-sky-200: #a5f3fc;
+  --color-sky-300: #67e8f9;
+  --color-sky-400: #22d3ee;
+  --color-sky-500: #06b6d4;
+  --color-sky-600: #0891b2;
+  --color-sky-950: #082f49;
+
+  --hw-body-bg:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.30) 0px,
+      rgba(0, 0, 0, 0.30) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(180deg, #101319 0%, #090b0f 100%);
+  --hw-panel-bg:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.026) 0px,
+      rgba(255, 255, 255, 0.026) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.18) 0px,
+      rgba(0, 0, 0, 0.18) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, transparent 40%, rgba(0, 0, 0, 0.26) 100%);
+  --hw-bevel-top: rgba(165, 243, 252, 0.20);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.82);
+  --hw-screw-color: rgba(103, 232, 249, 0.30);
+
+  /* Gloss-Trim Carbon Buttons */
+  --hw-btn-bg:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #2d3444 0%, #1d222e 50%, #12151d 100%);
+  --hw-btn-bg-hover:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #374054 0%, #242a38 50%, #161a24 100%);
+  --hw-btn-border: rgba(148, 163, 184, 0.28);
+  --hw-btn-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.86),
+    0 4px 12px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(165, 243, 252, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.8),
+    inset 0 2px 5px rgba(0, 0, 0, 0.85);
+
+  /* Machined Stealth Carbon Fader Caps */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #475569 0%, #1e293b 42%, #090c12 100%);
+  --hw-fader-cap-border: rgba(34, 211, 238, 0.60);
+  --hw-well-bg: linear-gradient(180deg, #040508 0%, #090d14 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #030a0f 0%, #06141d 100%);
+  --hw-lcd-border: rgba(34, 211, 238, 0.34);
+}
+
+/* 4. Analog Walnut Desk — Vintage studio desk w/ warm wood grain & amber VU */
+html[data-theme='analog-walnut'] {
+  --stage-base: #150f0c;
+  --stage-panel: #221914;
+  --stage-card: #2e221b;
+  --stage-well: #0c0806;
+  --stage-border: rgba(217, 155, 82, 0.28);
+  --stage-border-strong: rgba(234, 179, 8, 0.52);
+  --stage-cyan: #eab308;
+  --stage-accent: #eab308;
+  --stage-accent-hover: #facc15;
+  --stage-glow-rgb: 234, 179, 8;
+
+  --color-sky-100: #fef9c3;
+  --color-sky-200: #fef08a;
+  --color-sky-300: #fde047;
+  --color-sky-400: #facc15;
+  --color-sky-500: #eab308;
+  --color-sky-600: #ca8a04;
+  --color-sky-950: #2a1d04;
+
+  --hw-body-bg:
+    repeating-linear-gradient(
+      90deg,
+      rgba(161, 98, 47, 0.08) 0px,
+      rgba(161, 98, 47, 0.08) 3px,
+      transparent 3px,
+      transparent 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    radial-gradient(ellipse at 50% 0%, rgba(180, 110, 50, 0.18) 0%, transparent 65%),
+    linear-gradient(180deg, #1b130e 0%, #110c09 100%);
+  --hw-panel-bg:
+    linear-gradient(
+      180deg,
+      rgba(255, 224, 178, 0.075) 0%,
+      rgba(255, 224, 178, 0.015) 36%,
+      rgba(0, 0, 0, 0.26) 100%
+    );
+  --hw-bevel-top: rgba(251, 191, 108, 0.28);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.74);
+  --hw-screw-color: rgba(217, 155, 82, 0.42);
+
+  /* Vintage Bakelite / Studio Console Keys */
+  --hw-btn-bg: linear-gradient(180deg, #4b382a 0%, #33251c 50%, #221812 100%);
+  --hw-btn-bg-hover: linear-gradient(180deg, #5b4433 0%, #3e2d22 50%, #2a1e16 100%);
+  --hw-btn-border: rgba(217, 155, 82, 0.34);
+  --hw-btn-shadow:
+    0 2.5px 0 rgba(0, 0, 0, 0.76),
+    0 4px 10px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(254, 240, 138, 0.26),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.56);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.7),
+    inset 0 2px 5px rgba(0, 0, 0, 0.80);
+
+  /* Classic Vintage Cream-Beveled Console Fader Caps */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(254, 243, 199, 0.14) 0px,
+      rgba(254, 243, 199, 0.14) 1px,
+      rgba(0, 0, 0, 0.16) 1px,
+      rgba(0, 0, 0, 0.16) 2px
+    ),
+    linear-gradient(180deg, #9a7b5c 0%, #5c4330 35%, #302218 72%, #18110c 100%);
+  --hw-fader-cap-border: rgba(251, 191, 108, 0.65);
+  --hw-well-bg: linear-gradient(180deg, #090604 0%, #120c09 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #140e06 0%, #1f160a 100%);
+  --hw-lcd-border: rgba(234, 179, 8, 0.36);
+}
+
+/* 5. Brushed Brass — Oiled bronze & burnished gold hardware console */
+html[data-theme='brass-vintage'] {
+  --stage-base: #14110b;
+  --stage-panel: #211c12;
+  --stage-card: #2d2518;
+  --stage-well: #0b0905;
+  --stage-border: rgba(212, 175, 55, 0.32);
+  --stage-border-strong: rgba(212, 175, 55, 0.58);
+  --stage-cyan: #d4af37;
+  --stage-accent: #d4af37;
+  --stage-accent-hover: #e5c65c;
+  --stage-glow-rgb: 212, 175, 55;
+
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #f3df98;
+  --color-sky-300: #e5c65c;
+  --color-sky-400: #d4af37;
+  --color-sky-500: #c59b27;
+  --color-sky-600: #9f791a;
+  --color-sky-950: #251c06;
+
+  --hw-body-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(212, 175, 55, 0.032) 0px,
+      rgba(212, 175, 55, 0.032) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, #19150d 0%, #0f0c07 100%);
+  --hw-panel-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(212, 175, 55, 0.032) 0px,
+      rgba(212, 175, 55, 0.032) 1px,
+      rgba(0, 0, 0, 0.065) 1px,
+      rgba(0, 0, 0, 0.065) 3px
+    ),
+    linear-gradient(180deg, rgba(245, 215, 110, 0.085) 0%, transparent 38%, rgba(0, 0, 0, 0.26) 100%);
+  --hw-bevel-top: rgba(235, 200, 95, 0.34);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.76);
+  --hw-screw-color: rgba(212, 175, 55, 0.44);
+
+  /* Burnished Brass & Bronze Keys */
+  --hw-btn-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(212, 175, 55, 0.05) 0px,
+      rgba(212, 175, 55, 0.05) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #4b3e24 0%, #312817 50%, #201a0e 100%);
+  --hw-btn-bg-hover:
+    repeating-linear-gradient(
+      180deg,
+      rgba(212, 175, 55, 0.07) 0px,
+      rgba(212, 175, 55, 0.07) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #5c4c2c 0%, #3d311c 50%, #292112 100%);
+  --hw-btn-border: rgba(212, 175, 55, 0.40);
+  --hw-btn-shadow:
+    0 2.5px 0 rgba(0, 0, 0, 0.78),
+    0 4px 10px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(243, 223, 152, 0.32),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.58);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.75),
+    inset 0 2px 5px rgba(0, 0, 0, 0.80);
+
+  /* Machined Burnished Gold Fader Caps */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(243, 223, 152, 0.16) 0px,
+      rgba(243, 223, 152, 0.16) 1px,
+      rgba(0, 0, 0, 0.16) 1px,
+      rgba(0, 0, 0, 0.16) 2px
+    ),
+    linear-gradient(180deg, #d4af37 0%, #8a6d20 30%, #3f3112 68%, #1a1408 100%);
+  --hw-fader-cap-border: rgba(243, 223, 152, 0.72);
+  --hw-well-bg: linear-gradient(180deg, #070603 0%, #110d07 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #0f0c05 0%, #1b160a 100%);
+  --hw-lcd-border: rgba(212, 175, 55, 0.42);
+}
+
+/* 6. Roadcase Touring — Powder-coated steel desk w/ high-vis lime LEDs */
+html[data-theme='matte-roadcase'] {
+  --stage-base: #111417;
+  --stage-panel: #1b2025;
+  --stage-card: #252b32;
+  --stage-well: #090b0d;
+  --stage-border: rgba(203, 213, 225, 0.26);
+  --stage-border-strong: rgba(132, 204, 22, 0.56);
+  --stage-cyan: #84cc16;
+  --stage-accent: #84cc16;
+  --stage-accent-hover: #a3e635;
+  --stage-glow-rgb: 132, 204, 22;
+
+  --color-sky-100: #ecfccb;
+  --color-sky-200: #d9f99d;
+  --color-sky-300: #bef264;
+  --color-sky-400: #a3e635;
+  --color-sky-500: #84cc16;
+  --color-sky-600: #65a30d;
+  --color-sky-950: #1a2e05;
+
+  --hw-body-bg:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, #161a1e 0%, #0d1013 100%);
+  --hw-body-bg-size: 6px 6px, 100% 100%;
+  --hw-panel-bg:
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 35%, rgba(0, 0, 0, 0.28) 100%);
+  --hw-panel-bg-size: 5px 5px, 100% 100%;
+  --hw-bevel-top: rgba(226, 232, 240, 0.24);
+  --hw-bevel-bottom: rgba(0, 0, 0, 0.82);
+  --hw-screw-color: rgba(203, 213, 225, 0.36);
+
+  /* Matte Rubberized Touring Buttons */
+  --hw-btn-bg: linear-gradient(180deg, #353c45 0%, #242930 50%, #171b20 100%);
+  --hw-btn-bg-hover: linear-gradient(180deg, #404954 0%, #2c333c 50%, #1d2228 100%);
+  --hw-btn-border: rgba(203, 213, 225, 0.26);
+  --hw-btn-shadow:
+    0 2.5px 0 rgba(0, 0, 0, 0.84),
+    0 4px 10px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.60);
+  --hw-btn-shadow-active:
+    0 0 0 rgba(0, 0, 0, 0.8),
+    inset 0 2px 5px rgba(0, 0, 0, 0.86);
+
+  /* Rugged High-Vis Touring Fader Caps */
+  --hw-fader-cap-bg:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      rgba(0, 0, 0, 0.24) 1px,
+      rgba(0, 0, 0, 0.24) 2px
+    ),
+    linear-gradient(180deg, #525c68 0%, #2a313a 36%, #14181d 100%);
+  --hw-fader-cap-border: rgba(163, 230, 53, 0.64);
+  --hw-well-bg: linear-gradient(180deg, #060809 0%, #0d1013 100%);
+  --hw-lcd-bg: linear-gradient(180deg, #080d05 0%, #101909 100%);
+  --hw-lcd-border: rgba(132, 204, 22, 0.36);
+}
+
+/* =========================================================================
+ * Hardware Desk Universal Surface Rules (panels, faders, buttons, LCDs, inputs)
+ * Scoped with :is(...) so CSS stays compact, clean, and high-performance.
+ * ========================================================================= */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  body {
+  background-image: var(--hw-body-bg);
+  background-size: var(--hw-body-bg-size, auto);
+  background-attachment: fixed;
+}
+
+/* Top Console Control Strip (Header) */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  header {
+  background-image: var(--hw-panel-bg);
+  background-size: var(--hw-panel-bg-size, auto);
+  border-bottom-color: var(--stage-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--hw-bevel-top),
+    inset 0 -2px 0 var(--hw-bevel-bottom),
+    0 8px 24px rgba(0, 0, 0, 0.62);
+}
+
+/* Bolted Desk Panels & Module Cards */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  :is(
+    .rounded-xl.border.bg-\[\#12151C\],
+    .rounded-xl.border.bg-\[\#101624\],
+    .rounded-xl.border.bg-\[\#0B101B\],
+    .rounded-xl.border.bg-\[\#1A1F29\],
+    .rounded-xl.border.bg-\[\#151D2E\],
+    .rounded-2xl.border.bg-\[\#12151C\],
+    .rounded-2xl.border.bg-\[\#101624\],
+    .rounded-2xl.border.bg-\[\#0B101B\],
+    section.rounded-xl,
+    section.rounded-2xl,
+    .console-fader-strip
+  ) {
+  background-image: var(--hw-panel-bg);
+  background-size: var(--hw-panel-bg-size, auto);
+  box-shadow:
+    inset 0 1px 0 var(--hw-bevel-top),
+    inset 0 -1px 0 var(--hw-bevel-bottom),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    inset -1px 0 0 rgba(0, 0, 0, 0.42),
+    0 12px 28px rgba(0, 0, 0, 0.56);
+}
+
+/* Corner Machined Hex Screws on Desk Modules */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  :is(section.rounded-xl, section.rounded-2xl):not(.sticky):not(.fixed):not(.absolute) {
+  position: relative;
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  :is(section.rounded-xl, section.rounded-2xl):not(.sticky):not(.fixed):not(.absolute)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 9px 9px, var(--hw-screw-color) 0px, var(--hw-screw-color) 1.6px, rgba(0, 0, 0, 0.65) 2.2px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 9px) 9px, var(--hw-screw-color) 0px, var(--hw-screw-color) 1.6px, rgba(0, 0, 0, 0.65) 2.2px, transparent 3.4px),
+    radial-gradient(circle at 9px calc(100% - 9px), var(--hw-screw-color) 0px, var(--hw-screw-color) 1.6px, rgba(0, 0, 0, 0.65) 2.2px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--hw-screw-color) 0px, var(--hw-screw-color) 1.6px, rgba(0, 0, 0, 0.65) 2.2px, transparent 3.4px);
+}
+
+/* Tactile Physical Console Buttons (raised 3D molded/machined keycaps + press travel) */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  button:not([style*='background-color']):not([style*='background:']):is(
+    .bg-\[\#1A1F29\],
+    .bg-\[\#12151C\],
+    .bg-\[\#0B101B\],
+    .bg-\[\#151D2E\],
+    .bg-\[\#222836\],
+    .bg-\[\#0D1119\],
+    .bg-\[\#0F1522\],
+    .bg-\[\#101624\],
+    .bg-\[\#141A26\]
+  ) {
+  background-image: var(--hw-btn-bg);
+  border-color: var(--hw-btn-border);
+  box-shadow: var(--hw-btn-shadow);
+  transition: transform 80ms ease, box-shadow 80ms ease, border-color 120ms ease, background-image 120ms ease;
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  button:not(:disabled):not([style*='background-color']):not([style*='background:']):is(
+    .bg-\[\#1A1F29\],
+    .bg-\[\#12151C\],
+    .bg-\[\#0B101B\],
+    .bg-\[\#151D2E\],
+    .bg-\[\#222836\],
+    .bg-\[\#0D1119\],
+    .bg-\[\#0F1522\],
+    .bg-\[\#101624\],
+    .bg-\[\#141A26\]
+  ):hover {
+  background-image: var(--hw-btn-bg-hover);
+  border-color: var(--stage-border-strong);
+}
+
+/* Illuminated Backlit Keycaps (active/accent/semantic buttons keep their LED color + 3D cap depth) */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  button:not(:disabled):not([style*='background-color']):not([style*='background:']):is(
+    .bg-\[\#00B4FF\],
+    .bg-sky-500,
+    .bg-sky-500\/15,
+    .bg-sky-500\/20,
+    .bg-emerald-500,
+    .bg-emerald-500\/15,
+    .bg-amber-500,
+    .bg-amber-500\/15,
+    .bg-rose-500,
+    .bg-rose-600,
+    .bg-rose-500\/15,
+    .bg-fuchsia-500,
+    .bg-violet-500,
+    .bg-cyan-500,
+    .bg-indigo-500,
+    .bg-\[\#00B4FF\]\/15,
+    .bg-\[\#00B4FF\]\/20,
+    .bg-\[\#00B4FF\]\/22
+  ) {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(0, 0, 0, 0.24) 100%
+  );
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.72),
+    0 0 14px rgba(var(--stage-glow-rgb), 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+}
+
+/* Real Mechanical Key Press Travel for Hardware Buttons */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  button:not(:disabled):not([style*='background-color']):active {
+  transform: translateY(1px);
+  box-shadow: var(--hw-btn-shadow-active);
+}
+
+/* Recessed Vertical Fader Wells, Slots & Machined Metal Fader Caps */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  .console-fader-well {
+  background: var(--hw-well-bg);
+  border-color: var(--stage-border);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.96),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.75),
+    0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  .console-fader-slot {
+  background-color: #020304;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 1), 0 0 0 1px var(--stage-border);
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  .console-fader-cap {
+  background: var(--hw-fader-cap-bg);
+  border-color: var(--hw-fader-cap-border);
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.92),
+    0 2px 2px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.78);
+}
+
+/* Machined Horizontal Sliders & Knurled Thumb Caps */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  input[type='range'].console-slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--stage-border);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  input[type='range'].console-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--stage-border);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  input[type='range'].console-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 3px;
+  background: var(--hw-fader-cap-bg);
+  border: 1.5px solid var(--slider-color, var(--hw-fader-cap-border));
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.9),
+    0 0 10px var(--slider-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72);
+}
+
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  input[type='range'].console-slider::-moz-range-thumb {
+  width: 20px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--hw-fader-cap-bg);
+  border: 1.5px solid var(--slider-color, var(--hw-fader-cap-border));
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.9),
+    0 0 10px var(--slider-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72);
+}
+
+/* Smoked-Glass Recessed LCD / Digital Readout Windows */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  :is(.console-fader-readout, .console-well) {
+  background: var(--hw-lcd-bg);
+  border-color: var(--hw-lcd-border);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Recessed Hardware Inputs, Selects & Textareas */
+html:is(
+    [data-theme='brushed-aluminum'],
+    [data-theme='gunmetal-rack'],
+    [data-theme='carbon-desk'],
+    [data-theme='analog-walnut'],
+    [data-theme='brass-vintage'],
+    [data-theme='matte-roadcase']
+  )
+  :is(input[type='text'], input[type='number'], input[type='password'], input[type='search'], select, textarea) {
+  background: var(--hw-lcd-bg);
+  border-color: var(--stage-border);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.88),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Accentuate all console blocks & panels uniformly across every theme */
+html .border-white\/5,
+html .border-white\/6,
+html .border-white\/8,
+html .border-white\/10 {
+  border-color: var(--stage-border);
+}
+
+html .border-white\/12,
+html .border-white\/15 {
+  border-color: var(--stage-border-strong);
+}
+
+html .rounded-xl.border.bg-\[\#12151C\],
+html .rounded-xl.border.bg-\[\#101624\],
+html .rounded-xl.border.bg-\[\#0B101B\],
+html .rounded-xl.border.bg-\[\#1A1F29\],
+html .rounded-xl.border.bg-\[\#151D2E\],
+html .rounded-2xl.border.bg-\[\#12151C\],
+html .rounded-2xl.border.bg-\[\#101624\],
+html .rounded-2xl.border.bg-\[\#0B101B\],
+html .rounded-2xl.border.bg-\[\#1A1F29\],
+html .rounded-2xl.border.bg-\[\#151D2E\],
+html section.rounded-xl,
+html section.rounded-2xl {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px rgba(var(--stage-glow-rgb, 0, 180, 255), 0.06),
+    0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+html .bg-\[\#0A0B0E\],
+html .bg-\[\#07080B\],
+html .bg-\[\#090C12\] {
+  background-color: var(--stage-base);
+}
+
+html .bg-\[\#06070A\],
+html .bg-\[\#080B12\],
+html .bg-\[\#080C14\] {
+  background-color: var(--stage-well);
+}
+
+html .bg-\[\#0B101B\],
+html .bg-\[\#0F1522\],
+html .bg-\[\#101624\],
+html .bg-\[\#12151C\],
+html .bg-\[\#0D1119\],
+html .bg-\[\#090D16\] {
+  background-color: var(--stage-panel);
+}
+
+html .bg-\[\#151D2E\],
+html .bg-\[\#1A1F29\],
+html .bg-\[\#222836\],
+html .bg-\[\#162333\],
+html .bg-\[\#12192A\],
+html .bg-\[\#121927\] {
+  background-color: var(--stage-card);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .bg-\[\#00B4FF\] {
+  background-color: var(--stage-accent);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .bg-\[\#7AD8FF\] {
+  background-color: var(--stage-accent-hover);
+  box-shadow: 0 0 12px rgba(var(--stage-glow-rgb, 0, 180, 255), 0.9);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .bg-\[\#00B4FF\]\/22 {
+  background-color: rgba(var(--stage-glow-rgb, 0, 180, 255), 0.22);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .hover\:bg-\[\#38C5FF\]:hover {
+  background-color: var(--stage-accent-hover);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .text-\[\#00B4FF\] {
+  color: var(--stage-accent);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .border-\[\#00B4FF\] {
+  border-color: var(--stage-accent);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) .border-\[\#38BDF8\]\/80 {
+  border-color: var(--stage-accent);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) header .bg-\[\#0D1119\]\/95,
+html[data-theme]:not([data-theme='stage-dark']) header.bg-\[\#0A0B0E\]\/95 {
+  background-color: var(--stage-panel);
+}
+
+html[data-theme]:not([data-theme='stage-dark']) input[type='range'].console-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--slider-color, var(--stage-accent)) 0%,
+    var(--slider-color, var(--stage-accent)) var(--slider-pct, 0%),
+    var(--stage-well) var(--slider-pct, 0%),
+    var(--stage-well) 100%
+  );
+}
+
+html[data-theme]:not([data-theme='stage-dark']) input[type='range'].console-slider::-moz-range-track {
+  background: linear-gradient(
+    to right,
+    var(--slider-color, var(--stage-accent)) 0%,
+    var(--slider-color, var(--stage-accent)) var(--slider-pct, 0%),
+    var(--stage-well) var(--slider-pct, 0%),
+    var(--stage-well) 100%
+  );
+}
+
+@keyframes pad-card-moving {
+  0% {
+    transform: translate3d(0, -6px, 0) scale(1.03) rotate(-0.65deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.038) rotate(0.65deg);
+  }
+  100% {
+    transform: translate3d(0, -6px, 0) scale(1.03) rotate(-0.65deg);
+  }
+}
+
+.pad-card-moving {
+  animation: pad-card-moving 0.85s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad-card-moving {
+    animation: none;
+    transform: translate3d(0, -6px, 0) scale(1.03);
+  }
+}

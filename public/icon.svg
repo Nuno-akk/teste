@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141C2E"/>
+      <stop offset="52%" stop-color="#0B101B"/>
+      <stop offset="100%" stop-color="#070A10"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="32" y1="32" x2="480" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#94A3B8" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.58"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.3"/>
+      <stop offset="60%" stop-color="#0284C7" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#090C12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamCyan" x1="144" y1="96" x2="288" y2="432" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.58"/>
+      <stop offset="65%" stop-color="#0EA5E9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamAmber" x1="368" y1="96" x2="224" y2="432" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.5"/>
+      <stop offset="65%" stop-color="#F59E0B" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="corePrism" x1="256" y1="176" x2="256" y2="384" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="strokeL" x1="136" y1="136" x2="248" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7AD8FF"/>
+    </linearGradient>
+    <linearGradient id="strokeV" x1="216" y1="144" x2="384" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#7AD8FF"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#glow)"/>
+  <rect x="22" y="22" width="468" height="468" rx="114" stroke="url(#rim)" stroke-width="12"/>
+
+  <circle cx="256" cy="256" r="172" stroke="#94A3B8" stroke-opacity="0.15" stroke-width="7" stroke-dasharray="44 26"/>
+
+  <polygon points="144,104 80,432 304,432" fill="url(#beamCyan)"/>
+  <polygon points="368,104 208,432 432,432" fill="url(#beamAmber)"/>
+  <polygon points="256,184 320,288 256,384 192,288" fill="url(#corePrism)"/>
+
+  <path d="M148 148 V356 H236" stroke="url(#strokeL)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M228 148 L300 356 L372 148" stroke="url(#strokeV)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <circle cx="148" cy="104" r="16" fill="#38BDF8"/>
+  <circle cx="148" cy="104" r="7" fill="#FFFFFF"/>
+  <circle cx="372" cy="104" r="16" fill="#FBBF24"/>
+  <circle cx="372" cy="104" r="7" fill="#FFFBEB"/>
+
+  <line x1="120" y1="404" x2="392" y2="404" stroke="url(#rim)" stroke-width="10" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,1247 @@
+{
+  "app": "LightViana DMX",
+  "format": "lightviana-full-backup",
+  "version": 3,
+  "exportedAt": "2026-12-01T15:16:53.145Z",
+  "fixtures": [
+    {
+      "id": "imp-1796125081619-0",
+      "name": "LED Par 18x18W #1",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 1,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.46,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-1",
+      "name": "LED Par 18x18W #2",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 11,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.62,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false,
+      "manualOverride": {
+        "active": false,
+        "pan": 72,
+        "tilt": 0,
+        "dimmer": 100,
+        "color": "#EF4444"
+      }
+    },
+    {
+      "id": "imp-1796125081619-2",
+      "name": "LED Par 18x18W #3",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 21,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.78,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-3",
+      "name": "LED Par 18x18W #4",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 31,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.2,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-4",
+      "name": "LED Par 18x18W #5",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 41,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.36,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-5",
+      "name": "LED Par 18x18W #6",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 51,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.52,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-6",
+      "name": "LED Par 18x18W #7",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 61,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.68,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796125081619-7",
+      "name": "LED Par 18x18W #8",
+      "model": "LED Par 18x18W",
+      "manufacturer": "Shehds",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 71,
+      "channelCount": 10,
+      "channelLabels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Strobe",
+        "Color Macros",
+        "Program Speed"
+      ],
+      "xPos": 0.84,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796128119657-0",
+      "name": "CLS-4 Complete (11CH) #1",
+      "model": "CLS-4 Complete (11CH)",
+      "manufacturer": "Open Fixture Library",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 81,
+      "channelCount": 11,
+      "channelLabels": [
+        "Mode / Programs",
+        "Master Dimmer",
+        "Flash / Speed / Sound Sensitivity",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Power Out 1",
+        "Power Out 2"
+      ],
+      "xPos": 0.84,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796128119657-1",
+      "name": "CLS-4 Complete (11CH) #2",
+      "model": "CLS-4 Complete (11CH)",
+      "manufacturer": "Open Fixture Library",
+      "type": "led_par",
+      "group": "wash",
+      "dmxStart": 92,
+      "channelCount": 11,
+      "channelLabels": [
+        "Mode / Programs",
+        "Master Dimmer",
+        "Flash / Speed / Sound Sensitivity",
+        "Red",
+        "Green",
+        "Blue",
+        "White",
+        "Amber",
+        "UV",
+        "Power Out 1",
+        "Power Out 2"
+      ],
+      "xPos": 0.26,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796131359907-0",
+      "name": "MH-X25 LED Spot #1",
+      "model": "MH-X25 LED Spot",
+      "manufacturer": "Open Fixture Library",
+      "type": "moving_head",
+      "group": "beam",
+      "dmxStart": 103,
+      "channelCount": 12,
+      "channelLabels": [
+        "Pan",
+        "Tilt",
+        "Pan fino",
+        "Tilt fino",
+        "Velocidade de Pan/Tilt",
+        "Roda de cores",
+        "Shutter / Strobo",
+        "Dimmer",
+        "Roda de gobos",
+        "Rotação do gobo",
+        "Funções especiais",
+        "Programas internos"
+      ],
+      "xPos": 0.42,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796131359907-1",
+      "name": "MH-X25 LED Spot #2",
+      "model": "MH-X25 LED Spot",
+      "manufacturer": "Open Fixture Library",
+      "type": "moving_head",
+      "group": "beam",
+      "dmxStart": 115,
+      "channelCount": 12,
+      "channelLabels": [
+        "Pan",
+        "Tilt",
+        "Pan fino",
+        "Tilt fino",
+        "Velocidade de Pan/Tilt",
+        "Roda de cores",
+        "Shutter / Strobo",
+        "Dimmer",
+        "Roda de gobos",
+        "Rotação do gobo",
+        "Funções especiais",
+        "Programas internos"
+      ],
+      "xPos": 0.58,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": true
+    },
+    {
+      "id": "imp-1796131790816-0",
+      "name": "200W Beam Light #1",
+      "model": "200W Beam Light",
+      "manufacturer": "Open Fixture Library",
+      "type": "moving_head",
+      "group": "beam",
+      "dmxStart": 127,
+      "channelCount": 13,
+      "channelLabels": [
+        "Pan",
+        "Pan fino",
+        "Tilt",
+        "Tilt fino",
+        "Velocidade de Pan/Tilt",
+        "Dimmer",
+        "Strobe",
+        "Roda de cores",
+        "Roda de gobos",
+        "Prisma",
+        "Efeito de 7 cores",
+        "Modo automático e controle por som",
+        "Reset"
+      ],
+      "xPos": 0.74,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796131790816-1",
+      "name": "200W Beam Light #2",
+      "model": "200W Beam Light",
+      "manufacturer": "Open Fixture Library",
+      "type": "moving_head",
+      "group": "beam",
+      "dmxStart": 140,
+      "channelCount": 13,
+      "channelLabels": [
+        "Pan",
+        "Pan fino",
+        "Tilt",
+        "Tilt fino",
+        "Velocidade de Pan/Tilt",
+        "Dimmer",
+        "Strobe",
+        "Roda de cores",
+        "Roda de gobos",
+        "Prisma",
+        "Efeito de 7 cores",
+        "Modo automático e controle por som",
+        "Reset"
+      ],
+      "xPos": 0.16,
+      "yPos": 0.14,
+      "panInvert": false,
+      "tiltInvert": false
+    },
+    {
+      "id": "imp-1796136213310-0",
+      "name": "AF-250",
+      "model": "AF-250",
+      "manufacturer": "Stairville",
+      "type": "fogger",
+      "group": "fx",
+      "dmxStart": 153,
+      "channelCount": 1,
+      "channelLabels": [
+        "Fog"
+      ],
+      "xPos": 0.16,
+      "yPos": 0.8,
+      "panInvert": false,
+      "tiltInvert": false
+    }
+  ],
+  "presets": [
+    {
+      "id": "custom-1795656318351",
+      "name": "Teste ONDAVIVA",
+      "moveFx": {
+        "pattern": "snap_home",
+        "enabled": true,
+        "speed": 54,
+        "size": 72,
+        "fan": 80,
+        "centerPan": 50,
+        "centerTilt": 46
+      },
+      "colorFx": {
+        "pattern": "rainbow",
+        "enabled": true,
+        "speed": 50,
+        "fade": 30,
+        "shift": 50,
+        "colors": [
+          "#38BDF8",
+          "#F43F5E",
+          "#FFFFFF"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": true,
+        "prism": false,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 40
+      },
+      "bpm": 126,
+      "masterDimmer": 96,
+      "isCustom": true
+    },
+    {
+      "id": "preset-drop-cyan",
+      "name": "Drop Ciano / Âmbar",
+      "bpm": 128,
+      "masterDimmer": 100,
+      "moveFx": {
+        "pattern": "figure8",
+        "enabled": true,
+        "speed": 62,
+        "size": 74,
+        "fan": 38,
+        "centerPan": 50,
+        "centerTilt": 48
+      },
+      "colorFx": {
+        "pattern": "dual_chase",
+        "enabled": true,
+        "speed": 58,
+        "fade": 45,
+        "shift": 42,
+        "colors": [
+          "#0EA5E9",
+          "#F59E0B",
+          "#FFFFFF"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": false,
+        "prism": false,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 45
+      }
+    },
+    {
+      "id": "preset-ballyhoo",
+      "name": "Festival Ballyhoo",
+      "bpm": 132,
+      "masterDimmer": 100,
+      "moveFx": {
+        "pattern": "ballyhoo",
+        "enabled": true,
+        "speed": 70,
+        "size": 85,
+        "fan": 65,
+        "centerPan": 50,
+        "centerTilt": 52
+      },
+      "colorFx": {
+        "pattern": "rainbow",
+        "enabled": true,
+        "speed": 66,
+        "fade": 72,
+        "shift": 55,
+        "colors": [
+          "#38BDF8",
+          "#F43F5E",
+          "#FACC15"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": true,
+        "prism": true,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 60
+      }
+    },
+    {
+      "id": "preset-warm-intro",
+      "name": "Intro Quente",
+      "bpm": 118,
+      "masterDimmer": 82,
+      "moveFx": {
+        "pattern": "tilt_wave",
+        "enabled": true,
+        "speed": 28,
+        "size": 48,
+        "fan": 25,
+        "centerPan": 50,
+        "centerTilt": 42
+      },
+      "colorFx": {
+        "pattern": "ember",
+        "enabled": true,
+        "speed": 32,
+        "fade": 85,
+        "shift": 30,
+        "colors": [
+          "#F59E0B",
+          "#EA580C",
+          "#FDE68A"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": false,
+        "prism": false,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 70
+      }
+    },
+    {
+      "id": "preset-ocean-drift",
+      "name": "Deriva Oceano",
+      "bpm": 122,
+      "masterDimmer": 92,
+      "moveFx": {
+        "pattern": "circle",
+        "enabled": true,
+        "speed": 40,
+        "size": 64,
+        "fan": 45,
+        "centerPan": 50,
+        "centerTilt": 48
+      },
+      "colorFx": {
+        "pattern": "ocean",
+        "enabled": true,
+        "speed": 44,
+        "fade": 88,
+        "shift": 48,
+        "colors": [
+          "#06B6D4",
+          "#0284C7",
+          "#14B8A6"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": true,
+        "prism": false,
+        "irisPulse": true,
+        "uvMode": false,
+        "beamSpread": 55
+      }
+    },
+    {
+      "id": "preset-techno-cross",
+      "name": "Techno Cruz X",
+      "bpm": 138,
+      "masterDimmer": 100,
+      "moveFx": {
+        "pattern": "cross",
+        "enabled": true,
+        "speed": 80,
+        "size": 80,
+        "fan": -60,
+        "centerPan": 50,
+        "centerTilt": 50
+      },
+      "colorFx": {
+        "pattern": "sparkle",
+        "enabled": true,
+        "speed": 78,
+        "fade": 15,
+        "shift": 65,
+        "colors": [
+          "#FFFFFF",
+          "#0EA5E9",
+          "#1E293B"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": false,
+        "prism": true,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 28
+      }
+    },
+    {
+      "id": "preset-diamond-fan",
+      "name": "Leque Diamante",
+      "bpm": 126,
+      "masterDimmer": 96,
+      "moveFx": {
+        "pattern": "diamond",
+        "enabled": true,
+        "speed": 54,
+        "size": 72,
+        "fan": 80,
+        "centerPan": 50,
+        "centerTilt": 46
+      },
+      "colorFx": {
+        "pattern": "split",
+        "enabled": true,
+        "speed": 50,
+        "fade": 30,
+        "shift": 50,
+        "colors": [
+          "#38BDF8",
+          "#F43F5E",
+          "#FFFFFF"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": true,
+        "prism": false,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 40
+      }
+    },
+    {
+      "id": "preset-deep-uv",
+      "name": "Lounge UV Profundo",
+      "bpm": 120,
+      "masterDimmer": 88,
+      "moveFx": {
+        "pattern": "pan_sweep",
+        "enabled": true,
+        "speed": 34,
+        "size": 60,
+        "fan": 20,
+        "centerPan": 50,
+        "centerTilt": 55
+      },
+      "colorFx": {
+        "pattern": "pulse_fade",
+        "enabled": true,
+        "speed": 38,
+        "fade": 80,
+        "shift": 35,
+        "colors": [
+          "#4F46E5",
+          "#2563EB",
+          "#06B6D4"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": false,
+        "prism": true,
+        "irisPulse": true,
+        "uvMode": true,
+        "beamSpread": 65
+      }
+    },
+    {
+      "id": "preset-solo-center",
+      "name": "Foco ao Centro",
+      "bpm": 124,
+      "masterDimmer": 100,
+      "moveFx": {
+        "pattern": "snap_home",
+        "enabled": true,
+        "speed": 50,
+        "size": 20,
+        "fan": 0,
+        "centerPan": 50,
+        "centerTilt": 62
+      },
+      "colorFx": {
+        "pattern": "static_wash",
+        "enabled": true,
+        "speed": 40,
+        "fade": 50,
+        "shift": 0,
+        "colors": [
+          "#F8FAFC",
+          "#F59E0B",
+          "#38BDF8"
+        ]
+      },
+      "beamFx": {
+        "goboSpin": false,
+        "prism": false,
+        "irisPulse": false,
+        "uvMode": false,
+        "beamSpread": 32
+      }
+    }
+  ],
+  "banks": [
+    {
+      "id": "bank-show-1",
+      "name": "Bank 1 · Abertura",
+      "color": "#0EA5E9",
+      "scenes": [
+        {
+          "id": "sc-warm-doors",
+          "name": "Abertura Quente",
+          "colorTag": "#F59E0B",
+          "fadePercent": 85,
+          "moveFx": {
+            "pattern": "tilt_wave",
+            "enabled": true,
+            "speed": 28,
+            "size": 48,
+            "fan": 25,
+            "centerPan": 50,
+            "centerTilt": 42
+          },
+          "colorFx": {
+            "pattern": "ember",
+            "enabled": true,
+            "speed": 32,
+            "fade": 85,
+            "shift": 30,
+            "colors": [
+              "#F59E0B",
+              "#EA580C",
+              "#FDE68A"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": false,
+            "prism": false,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 70
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 118,
+          "masterDimmer": 82,
+          "groupDimmers": {
+            "beam": 45,
+            "wash": 100,
+            "fx": 0,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-ocean-wave",
+          "name": "Onda Oceano",
+          "colorTag": "#06B6D4",
+          "fadePercent": 88,
+          "moveFx": {
+            "pattern": "circle",
+            "enabled": true,
+            "speed": 40,
+            "size": 64,
+            "fan": 45,
+            "centerPan": 50,
+            "centerTilt": 48
+          },
+          "colorFx": {
+            "pattern": "ocean",
+            "enabled": true,
+            "speed": 44,
+            "fade": 88,
+            "shift": 48,
+            "colors": [
+              "#06B6D4",
+              "#0284C7",
+              "#14B8A6"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": true,
+            "prism": false,
+            "irisPulse": true,
+            "uvMode": false,
+            "beamSpread": 55
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 122,
+          "masterDimmer": 92,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-cyan-amber",
+          "name": "Groove Ciano / Âmbar",
+          "colorTag": "#0EA5E9",
+          "fadePercent": 45,
+          "moveFx": {
+            "pattern": "figure8",
+            "enabled": true,
+            "speed": 62,
+            "size": 74,
+            "fan": 38,
+            "centerPan": 50,
+            "centerTilt": 48
+          },
+          "colorFx": {
+            "pattern": "dual_chase",
+            "enabled": true,
+            "speed": 58,
+            "fade": 45,
+            "shift": 42,
+            "colors": [
+              "#0EA5E9",
+              "#F59E0B",
+              "#FFFFFF"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": false,
+            "prism": false,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 45
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 128,
+          "masterDimmer": 100,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-deep-uv",
+          "name": "Ambiente UV Profundo",
+          "colorTag": "#4F46E5",
+          "fadePercent": 80,
+          "moveFx": {
+            "pattern": "pan_sweep",
+            "enabled": true,
+            "speed": 34,
+            "size": 60,
+            "fan": 20,
+            "centerPan": 50,
+            "centerTilt": 55
+          },
+          "colorFx": {
+            "pattern": "pulse_fade",
+            "enabled": true,
+            "speed": 38,
+            "fade": 80,
+            "shift": 35,
+            "colors": [
+              "#4F46E5",
+              "#2563EB",
+              "#06B6D4"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": false,
+            "prism": true,
+            "irisPulse": true,
+            "uvMode": true,
+            "beamSpread": 65
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 120,
+          "masterDimmer": 88,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        }
+      ]
+    },
+    {
+      "id": "bank-club-2",
+      "name": "Bank 2 · Drop & Pista",
+      "color": "#F59E0B",
+      "scenes": [
+        {
+          "id": "sc-festival-drop",
+          "name": "Drop de Festival",
+          "colorTag": "#F59E0B",
+          "fadePercent": 72,
+          "moveFx": {
+            "pattern": "ballyhoo",
+            "enabled": true,
+            "speed": 70,
+            "size": 85,
+            "fan": 65,
+            "centerPan": 50,
+            "centerTilt": 52
+          },
+          "colorFx": {
+            "pattern": "rainbow",
+            "enabled": true,
+            "speed": 66,
+            "fade": 72,
+            "shift": 55,
+            "colors": [
+              "#38BDF8",
+              "#F43F5E",
+              "#FACC15"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": true,
+            "prism": true,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 60
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 132,
+          "masterDimmer": 100,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 35
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-techno-x",
+          "name": "Techno Cruz X",
+          "colorTag": "#F43F5E",
+          "fadePercent": 15,
+          "moveFx": {
+            "pattern": "cross",
+            "enabled": true,
+            "speed": 80,
+            "size": 80,
+            "fan": -60,
+            "centerPan": 50,
+            "centerTilt": 50
+          },
+          "colorFx": {
+            "pattern": "sparkle",
+            "enabled": true,
+            "speed": 78,
+            "fade": 15,
+            "shift": 65,
+            "colors": [
+              "#FFFFFF",
+              "#0EA5E9",
+              "#1E293B"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": false,
+            "prism": true,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 28
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 138,
+          "masterDimmer": 100,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-diamond-split",
+          "name": "Diamante Esq./Dir.",
+          "colorTag": "#10B981",
+          "fadePercent": 30,
+          "moveFx": {
+            "pattern": "diamond",
+            "enabled": true,
+            "speed": 54,
+            "size": 72,
+            "fan": 80,
+            "centerPan": 50,
+            "centerTilt": 46
+          },
+          "colorFx": {
+            "pattern": "split",
+            "enabled": true,
+            "speed": 50,
+            "fade": 30,
+            "shift": 50,
+            "colors": [
+              "#38BDF8",
+              "#F43F5E",
+              "#FFFFFF"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": true,
+            "prism": false,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 40
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 126,
+          "masterDimmer": 96,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 100,
+            "fx": 100,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        },
+        {
+          "id": "sc-solo-spot",
+          "name": "Foco Solo ao Centro",
+          "colorTag": "#FFFFFF",
+          "fadePercent": 50,
+          "moveFx": {
+            "pattern": "snap_home",
+            "enabled": true,
+            "speed": 50,
+            "size": 20,
+            "fan": 0,
+            "centerPan": 50,
+            "centerTilt": 62
+          },
+          "colorFx": {
+            "pattern": "static_wash",
+            "enabled": true,
+            "speed": 40,
+            "fade": 50,
+            "shift": 0,
+            "colors": [
+              "#F8FAFC",
+              "#F59E0B",
+              "#38BDF8"
+            ]
+          },
+          "beamFx": {
+            "goboSpin": false,
+            "prism": false,
+            "irisPulse": false,
+            "uvMode": false,
+            "beamSpread": 32
+          },
+          "flashFx": {
+            "blinder": false,
+            "strobe": false,
+            "strobeRate": 14,
+            "smoke": false,
+            "freeze": false,
+            "blackout": false
+          },
+          "bpm": 124,
+          "masterDimmer": 100,
+          "groupDimmers": {
+            "beam": 100,
+            "wash": 25,
+            "fx": 0,
+            "smoke": 0
+          },
+          "fixtureDimmers": {},
+          "fixtureMutes": {},
+          "fixtureColors": {},
+          "rawDmxOverrides": {}
+        }
+      ]
+    }
+  ],
+  "midiBindings": [],
+  "selectedMidiDeviceId": "all",
+  "preferences": {
+    "language": "en",
+    "tabletMode": true,
+    "audioSensitivity": 0.65,
+    "roomId": "MAIN-SHOW",
+    "deviceName": "Windows PC"
+  },
+  "consoleState": {
+    "activePresetId": null,
+    "activeBankId": "bank-show-1",
+    "activeSceneId": null,
+    "autoCycleBeats": 0,
+    "moveFx": {
+      "pattern": "snap_home",
+      "enabled": false,
+      "speed": 54,
+      "size": 72,
+      "fan": 80,
+      "centerPan": 50,
+      "centerTilt": 46
+    },
+    "colorFx": {
+      "pattern": "rainbow",
+      "enabled": false,
+      "speed": 50,
+      "fade": 30,
+      "shift": 50,
+      "colors": [
+        "#38BDF8",
+        "#F43F5E",
+        "#FFFFFF"
+      ]
+    },
+    "beamFx": {
+      "goboSpin": false,
+      "prism": false,
+      "irisPulse": false,
+      "uvMode": false,
+      "beamSpread": 40
+    },
+    "flashFx": {
+      "blinder": false,
+      "strobe": false,
+      "strobeRate": 1,
+      "smoke": false,
+      "freeze": false,
+      "blackout": false
+    },
+    "bpm": 126,
+    "masterDimmer": 0,
+    "liveLayoutMode": "faders",
+    "faderWingTab": "groups",
+    "groupDimmers": {
+      "beam": 100,
+      "wash": 100,
+      "fx": 100,
+      "smoke": 0
+    },
+    "fixtureDimmers": {
+      "smoke-1": 0,
+      "par-2": 96,
+      "bar-1": 64,
+      "bar-2": 64,
+      "imp-1796128119657-1": 0
+    },
+    "fixtureMutes": {
+      "mh-1": true,
+      "mh-2": true,
+      "mh-3": true,
+      "mh-4": true,
+      "blind-1": true,
+      "par-1": true,
+      "par-2": true,
+      "par-3": true,
+      "par-4": true
+    },
+    "fixtureColors": {},
+    "fixtureUvs": {},
+    "rawDmxOverrides": {}
+  }
+}

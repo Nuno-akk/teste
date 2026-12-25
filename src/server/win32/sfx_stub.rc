@@ -1,0 +1,31 @@
+#include <windows.h>
+
+1 ICON "../../../resources/win32/lightviana.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,0,1,0
+PRODUCTVERSION 0,0,1,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "LightViana"
+      VALUE "FileDescription", "LightViana DMX 1-Click Windows Installer"
+      VALUE "FileVersion", "0.0.1.0"
+      VALUE "InternalName", "LightVianaDMX-Setup"
+      VALUE "OriginalFilename", "LightViana-DMX-Setup-v001.exe"
+      VALUE "ProductName", "LightViana DMX"
+      VALUE "ProductVersion", "v.001"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
