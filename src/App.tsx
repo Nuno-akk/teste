@@ -92,11 +92,13 @@ import {
   DEFAULT_GROUP_DIMMERS,
   DEFAULT_PRESETS,
   RIG_SHOW_PRESETS,
+  TRIC_TRIC_BANK_IDS,
   deriveLedParAuxChannels,
   isClubFourLaserFixture,
   mapRgbToColorWheelDmx,
   remapClubFourOverrides,
   resolveFixtureChannelRole,
+  resolveFixtureModeProfile,
 } from './engine/dmxEngine';
 import {
   BankConsoleSnapshot,
@@ -156,6 +158,7 @@ const STORAGE_CHASES_KEY = 'lightviana_chases_v1';
 const STORAGE_FOUR_MIN_BANKS_KEY = 'lightviana_4min_banks_pack_v1';
 const STORAGE_FOUR_MIN_CHASES_KEY = 'lightviana_4min_chases_pack_v1';
 const STORAGE_CLUB_FOUR_PACK_KEY = 'lightviana_club_four_pack_v1';
+const STORAGE_TRIC_TRIC_BANKS_KEY = 'lightviana_tric_tric_8banks_v1';
 const STORAGE_CONSOLE_STATE_KEY = 'lightrider_console_state_v1';
 const STORAGE_WIFI_HOST_KEY = 'lightviana_wifi_host_url';
 
@@ -616,6 +619,35 @@ function loadStoredBanks(): SceneBank[] {
           });
           localStorage.setItem(STORAGE_CLUB_FOUR_PACK_KEY, 'applied');
         }
+        if (localStorage.getItem(STORAGE_TRIC_TRIC_BANKS_KEY) !== 'applied') {
+          let cfStart = 154;
+          try {
+            const rawFx = localStorage.getItem(STORAGE_FIXTURES_KEY);
+            if (rawFx) {
+              const parsedFx = JSON.parse(rawFx);
+              if (Array.isArray(parsedFx)) cfStart = getClubFourDmxStartFromList(parsedFx as Fixture[]);
+            }
+          } catch {
+            // Keep default 154
+          }
+          const festaIdSet = new Set(TRIC_TRIC_BANK_IDS);
+          const existingIds = new Set(next.map((b) => b.id));
+          const toAdd = DEFAULT_BANKS.filter(
+            (b) => festaIdSet.has(b.id) && !existingIds.has(b.id),
+          ).map((b) => {
+            const cloned = structuredClone(b);
+            cloned.scenes = cloned.scenes.map((sc) => ({
+              ...sc,
+              rawDmxOverrides: remapClubFourOverrides(sc.rawDmxOverrides, 154, cfStart),
+            }));
+            return cloned;
+          });
+          if (toAdd.length > 0) {
+            next = [...next, ...toAdd];
+            dirty = true;
+          }
+          localStorage.setItem(STORAGE_TRIC_TRIC_BANKS_KEY, 'applied');
+        }
         if (dirty) {
           localStorage.setItem(STORAGE_BANKS_KEY, JSON.stringify(next));
         }
@@ -624,6 +656,7 @@ function loadStoredBanks(): SceneBank[] {
     }
     localStorage.setItem(STORAGE_FOUR_MIN_BANKS_KEY, 'applied');
     localStorage.setItem(STORAGE_CLUB_FOUR_PACK_KEY, 'applied');
+    localStorage.setItem(STORAGE_TRIC_TRIC_BANKS_KEY, 'applied');
   } catch {
     // Fallback to default banks
   }
@@ -1549,6 +1582,8 @@ export default function App() {
     rawDmxOverrides,
     audioMode,
     sensitivity,
+    activePresetId,
+    activeSceneId,
   });
 
   stateRef.current = {
@@ -1573,6 +1608,8 @@ export default function App() {
     rawDmxOverrides,
     audioMode,
     sensitivity,
+    activePresetId,
+    activeSceneId,
   };
 
   const forceStrictBlackout = useCallback(() => {
@@ -2440,13 +2477,29 @@ export default function App() {
   // Main 60fps DMX Engine loop (visible frames via requestAnimationFrame)
   useEffect(() => {
     let rafId = 0;
+    let lastErrLogMs = 0;
+    let disposed = false;
     const tick = (nowMs: number) => {
-      runDmxFrameTick(nowMs);
-      rafId = requestAnimationFrame(tick);
+      if (disposed) return;
+      try {
+        runDmxFrameTick(nowMs);
+      } catch (err) {
+        if (nowMs - lastErrLogMs > 2000) {
+          lastErrLogMs = nowMs;
+          console.error('DMX frame tick error:', err);
+        }
+      } finally {
+        if (!disposed) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+    };
   }, [runDmxFrameTick]);
 
   // Periodic UI refresh for Audio Spectrum view when active
@@ -2887,6 +2940,10 @@ export default function App() {
         e.preventDefault();
         setFlashFx((prev) => {
           const next = {...prev, blackout: !prev.blackout};
+          stateRef.current.flashFx = next;
+          if (next.blackout) {
+            universeRef.current.fill(0);
+          }
           sendPatch({flashFx: next});
           return next;
         });
@@ -3070,6 +3127,10 @@ export default function App() {
     setFixtureColors(nextFixColors);
     fixtureUvsRef.current = nextFixUvs;
     setFixtureUvs(nextFixUvs);
+    fixtureModesRef.current = {};
+    stateRef.current.fixtureModes = {};
+    setFixtureModes({});
+    stateRef.current.rawDmxOverrides = {};
     setRawDmxOverrides({});
     if (fixturesChanged) {
       setFixtures(nextFixtures);
@@ -3091,6 +3152,7 @@ export default function App() {
       fixtureMutes: nextFixMute,
       fixtureColors: nextFixColors,
       fixtureUvs: nextFixUvs,
+      fixtureModes: {},
       rawDmxOverrides: {},
       ...(fixturesChanged ? {fixtures: nextFixtures} : {}),
       ...(shouldUpdateGroups ? {groupDimmers: nextGroupDimmers} : {}),
@@ -3142,18 +3204,19 @@ export default function App() {
       flashFx.smoke ||
       flashFx.freeze);
 
-  const handleDisablePresetFx = () => {
-    const nextMove: MoveFxState = {...moveFx, enabled: false};
-    const nextColor: ColorFxState = {...colorFx, enabled: false};
+  const handleDisablePresetFx = useCallback(() => {
+    const cur = stateRef.current;
+    const nextMove: MoveFxState = {...cur.moveFx, enabled: false};
+    const nextColor: ColorFxState = {...cur.colorFx, enabled: false};
     const nextBeam: BeamFxState = {
-      ...beamFx,
+      ...cur.beamFx,
       goboSpin: false,
       prism: false,
       irisPulse: false,
       uvMode: false,
     };
     const nextFlash: FlashFxState = {
-      ...flashFx,
+      ...cur.flashFx,
       strobe: false,
       wow: false,
       blinder: false,
@@ -3174,6 +3237,10 @@ export default function App() {
     setFixtureColors({});
     fixtureUvsRef.current = {};
     setFixtureUvs({});
+    fixtureModesRef.current = {};
+    stateRef.current.fixtureModes = {};
+    setFixtureModes({});
+    stateRef.current.rawDmxOverrides = {};
     setRawDmxOverrides({});
 
     sendPatch({
@@ -3187,9 +3254,47 @@ export default function App() {
       fixtureFlashes: {},
       fixtureColors: {},
       fixtureUvs: {},
+      fixtureModes: {},
       rawDmxOverrides: {},
     });
-  };
+  }, [sendPatch]);
+
+  const clearFixtureModeForChannels = useCallback(
+    (channels?: number[]): Record<string, FixtureOperatingMode> | null => {
+      const current = fixtureModesRef.current;
+      const entries = Object.entries(current);
+      if (entries.length === 0) return null;
+      if (!channels) {
+        fixtureModesRef.current = {};
+        stateRef.current.fixtureModes = {};
+        setFixtureModes({});
+        return {};
+      }
+      const chSet = new Set(channels);
+      let changed = false;
+      const next: Record<string, FixtureOperatingMode> = {...current};
+      for (const [fxId] of entries) {
+        const fx = fixtures.find((f) => f.id === fxId);
+        if (!fx) continue;
+        const mp = resolveFixtureModeProfile(fx);
+        const modeCh = mp ? fx.dmxStart + mp.modeOffset : fx.dmxStart;
+        const speedCh =
+          mp && typeof mp.speedOffset === 'number'
+            ? fx.dmxStart + mp.speedOffset
+            : null;
+        if (chSet.has(modeCh) || (speedCh !== null && chSet.has(speedCh))) {
+          delete next[fxId];
+          changed = true;
+        }
+      }
+      if (!changed) return null;
+      fixtureModesRef.current = next;
+      stateRef.current.fixtureModes = next;
+      setFixtureModes(next);
+      return next;
+    },
+    [fixtures],
+  );
 
   const hasAnyActiveFixtureColorOrUv = () =>
     fixtures.some(
@@ -3225,6 +3330,13 @@ export default function App() {
     const enableColor =
       exitingBlackout && !colorFx.enabled && !hasAnyActiveFixtureColorOrUv();
     const nextColor = enableColor ? {...colorFx, enabled: true} : colorFx;
+
+    stateRef.current.flashFx = next;
+    if (next.blackout) {
+      universeRef.current.fill(0);
+    }
+    if (restoreMaster) stateRef.current.masterDimmer = 100;
+    if (enableColor) stateRef.current.colorFx = nextColor;
 
     setFlashFx(next);
     if (restoreMaster) setMasterDimmer(100);
@@ -3915,6 +4027,15 @@ export default function App() {
   const handleTriggerScene = useCallback(
     (bankId: string, scene: BankScene, recordHistory = true) => {
       if (recordHistory) {
+        if (
+          stateRef.current.activeSceneId === scene.id &&
+          !stateRef.current.flashFx.blackout &&
+          stateRef.current.chaseStatus === 'stopped'
+        ) {
+          recordBankCheckpoint(t.chkTriggerScene(scene.name));
+          handleDisablePresetFx();
+          return;
+        }
         if (stateRef.current.chaseStatus !== 'stopped') {
           chaseEngineRef.current = createInitialChaseEngineState();
           chaseProgressRef.current = {fadeProgress: 0, stepProgress: 0, activeStepIndex: 0};
@@ -3972,6 +4093,10 @@ export default function App() {
       setFixtureColors(nextFixColors);
       fixtureUvsRef.current = nextFixUvs;
       setFixtureUvs(nextFixUvs);
+      fixtureModesRef.current = {};
+      stateRef.current.fixtureModes = {};
+      setFixtureModes({});
+      stateRef.current.rawDmxOverrides = nextRawDmx;
       setRawDmxOverrides(nextRawDmx);
       if (fixturesChanged) {
         setFixtures(nextFixtures);
@@ -3992,11 +4117,12 @@ export default function App() {
         fixtureMutes: nextFixMute,
         fixtureColors: nextFixColors,
         fixtureUvs: nextFixUvs,
+        fixtureModes: {},
         rawDmxOverrides: nextRawDmx,
         ...(fixturesChanged ? {fixtures: nextFixtures} : {}),
       });
     },
-    [recordBankCheckpoint, fixtures, sendPatch, t],
+    [recordBankCheckpoint, fixtures, handleDisablePresetFx, sendPatch, t],
   );
 
   const handleJamjumPadPress = useCallback(
@@ -4063,7 +4189,13 @@ export default function App() {
 
       if (pad.actionType === 'preset') {
         const found = presets.find((p) => p.id === pad.actionValue);
-        if (found) applyPreset(found);
+        if (found) {
+          if (stateRef.current.activePresetId === found.id && !stateRef.current.flashFx.blackout) {
+            handleDisablePresetFx();
+          } else {
+            applyPreset(found);
+          }
+        }
         return;
       }
 
@@ -4182,7 +4314,7 @@ export default function App() {
         }
       }
     },
-    [applyPreset, banks, handleTapBpm, handleTriggerScene, presets, sendPatch],
+    [applyPreset, banks, handleDisablePresetFx, handleTapBpm, handleTriggerScene, presets, sendPatch],
   );
 
   const handleJamjumPadRelease = useCallback(
@@ -5108,6 +5240,7 @@ export default function App() {
       localStorage.setItem(STORAGE_FOUR_MIN_BANKS_KEY, 'applied');
       localStorage.setItem(STORAGE_FOUR_MIN_CHASES_KEY, 'applied');
       localStorage.setItem(STORAGE_CLUB_FOUR_PACK_KEY, 'applied');
+      localStorage.setItem(STORAGE_TRIC_TRIC_BANKS_KEY, 'applied');
       localStorage.removeItem(STORAGE_CONSOLE_STATE_KEY);
       localStorage.removeItem('lightrider_universe_labels_v1');
       localStorage.removeItem('lightrider_midi_mappings_v1');
@@ -5284,6 +5417,7 @@ export default function App() {
         syncStatus={syncStatus}
         audioMode={audioMode}
         bpm={bpm}
+        onTapBpm={handleTapBpm}
         blackoutActive={flashFx.blackout}
         onToggleBlackout={() =>
           handleChangeFlashFx({...flashFx, blackout: !flashFx.blackout})
@@ -5812,6 +5946,10 @@ export default function App() {
                       onSelectFixture={setSelectedFixtureId}
                       rawDmxOverrides={rawDmxOverrides}
                       onSetRawDmxOverride={(channel1Based, value) => {
+                        const clearedModes =
+                          value === null || value === 0
+                            ? clearFixtureModeForChannels([channel1Based])
+                            : null;
                         setRawDmxOverrides((prev) => {
                           const next = {...prev};
                           if (value === null) {
@@ -5819,21 +5957,34 @@ export default function App() {
                           } else {
                             next[channel1Based] = value;
                           }
-                          sendPatch({rawDmxOverrides: next});
+                          stateRef.current.rawDmxOverrides = next;
+                          sendPatch({
+                            rawDmxOverrides: next,
+                            ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                          });
                           return next;
                         });
                       }}
                       onClearRawDmxOverrides={(channels) => {
+                        const clearedModes = clearFixtureModeForChannels(channels);
                         setRawDmxOverrides((prev) => {
                           if (!channels) {
-                            sendPatch({rawDmxOverrides: {}});
+                            stateRef.current.rawDmxOverrides = {};
+                            sendPatch({
+                              rawDmxOverrides: {},
+                              ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                            });
                             return {};
                           }
                           const next = {...prev};
                           for (const ch of channels) {
                             delete next[ch];
                           }
-                          sendPatch({rawDmxOverrides: next});
+                          stateRef.current.rawDmxOverrides = next;
+                          sendPatch({
+                            rawDmxOverrides: next,
+                            ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                          });
                           return next;
                         });
                       }}
@@ -5938,6 +6089,10 @@ export default function App() {
                 onSelectFixture={setSelectedFixtureId}
                 rawDmxOverrides={rawDmxOverrides}
                 onSetRawDmxOverride={(channel1Based, value) => {
+                  const clearedModes =
+                    value === null || value === 0
+                      ? clearFixtureModeForChannels([channel1Based])
+                      : null;
                   setRawDmxOverrides((prev) => {
                     const next = {...prev};
                     if (value === null) {
@@ -5945,21 +6100,34 @@ export default function App() {
                     } else {
                       next[channel1Based] = value;
                     }
-                    sendPatch({rawDmxOverrides: next});
+                    stateRef.current.rawDmxOverrides = next;
+                    sendPatch({
+                      rawDmxOverrides: next,
+                      ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                    });
                     return next;
                   });
                 }}
                 onClearRawDmxOverrides={(channels) => {
+                  const clearedModes = clearFixtureModeForChannels(channels);
                   setRawDmxOverrides((prev) => {
                     if (!channels) {
-                      sendPatch({rawDmxOverrides: {}});
+                      stateRef.current.rawDmxOverrides = {};
+                      sendPatch({
+                        rawDmxOverrides: {},
+                        ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                      });
                       return {};
                     }
                     const next = {...prev};
                     for (const ch of channels) {
                       delete next[ch];
                     }
-                    sendPatch({rawDmxOverrides: next});
+                    stateRef.current.rawDmxOverrides = next;
+                    sendPatch({
+                      rawDmxOverrides: next,
+                      ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                    });
                     return next;
                   });
                 }}
@@ -6041,7 +6209,7 @@ export default function App() {
           <BankView
             banks={banks}
             activeBankId={activeBankId}
-            activeSceneId={activeSceneId}
+            activeSceneId={flashFx.blackout ? null : activeSceneId}
             autoCycleBeats={autoCycleBeats}
             onChangeAutoCycleBeats={(beats) => {
               setAutoCycleBeats(beats);
@@ -6182,6 +6350,10 @@ export default function App() {
                 t.chkAdjustDmxChannel(channel1Based),
                 `raw_dmx_${channel1Based}`,
               );
+              const clearedModes =
+                value === null || value === 0
+                  ? clearFixtureModeForChannels([channel1Based])
+                  : null;
               setRawDmxOverrides((prev) => {
                 const next = {...prev};
                 if (value === null) {
@@ -6189,22 +6361,35 @@ export default function App() {
                 } else {
                   next[channel1Based] = value;
                 }
-                sendPatch({rawDmxOverrides: next});
+                stateRef.current.rawDmxOverrides = next;
+                sendPatch({
+                  rawDmxOverrides: next,
+                  ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                });
                 return next;
               });
             }}
             onClearRawDmxOverrides={(channels) => {
               bankUndo.recordCheckpoint(t.chkClearManualDmx);
+              const clearedModes = clearFixtureModeForChannels(channels);
               setRawDmxOverrides((prev) => {
                 if (!channels) {
-                  sendPatch({rawDmxOverrides: {}});
+                  stateRef.current.rawDmxOverrides = {};
+                  sendPatch({
+                    rawDmxOverrides: {},
+                    ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                  });
                   return {};
                 }
                 const next = {...prev};
                 for (const ch of channels) {
                   delete next[ch];
                 }
-                sendPatch({rawDmxOverrides: next});
+                stateRef.current.rawDmxOverrides = next;
+                sendPatch({
+                  rawDmxOverrides: next,
+                  ...(clearedModes ? {fixtureModes: clearedModes} : {}),
+                });
                 return next;
               });
             }}
@@ -7673,16 +7858,36 @@ export default function App() {
               nextModes[fixtureId] = mode;
             }
             fixtureModesRef.current = nextModes;
+            stateRef.current.fixtureModes = nextModes;
             setFixtureModes(nextModes);
 
             const patch: Partial<SyncedShowState> = {fixtureModes: nextModes};
-            // Clear CH1 manual override on Club Four laser so AUTO/SOM/DMX mode always wins immediately
+            // Clear manual overrides on the fixture's mode/speed channels (e.g. Beams CH12 & Club Four CH1)
             const fxObj = fixtures.find((f) => f.id === fixtureId);
-            if (fxObj && isClubFourLaserFixture(fxObj) && rawDmxOverrides[fxObj.dmxStart] !== undefined) {
-              const nextOv = {...rawDmxOverrides};
-              delete nextOv[fxObj.dmxStart];
-              setRawDmxOverrides(nextOv);
-              patch.rawDmxOverrides = nextOv;
+            if (fxObj) {
+              const modeProfile = resolveFixtureModeProfile(fxObj);
+              const channelsToClear: number[] = [];
+              if (isClubFourLaserFixture(fxObj)) {
+                channelsToClear.push(fxObj.dmxStart);
+              }
+              if (modeProfile) {
+                channelsToClear.push(fxObj.dmxStart + modeProfile.modeOffset);
+                if (typeof modeProfile.speedOffset === 'number') {
+                  channelsToClear.push(fxObj.dmxStart + modeProfile.speedOffset);
+                }
+              }
+              let nextOv: Record<number, number> | null = null;
+              for (const ch1 of channelsToClear) {
+                if (rawDmxOverrides[ch1] !== undefined) {
+                  if (!nextOv) nextOv = {...rawDmxOverrides};
+                  delete nextOv[ch1];
+                }
+              }
+              if (nextOv) {
+                stateRef.current.rawDmxOverrides = nextOv;
+                setRawDmxOverrides(nextOv);
+                patch.rawDmxOverrides = nextOv;
+              }
             }
             if (mode !== 'dmx') {
               if (fixtureMutesRef.current[fixtureId]) {
@@ -7710,9 +7915,26 @@ export default function App() {
 
             for (const id of fixtureIds) {
               const fxObj = fixtures.find((f) => f.id === id);
-              if (fxObj && isClubFourLaserFixture(fxObj) && nextOv[fxObj.dmxStart] !== undefined) {
-                delete nextOv[fxObj.dmxStart];
-                ovChanged = true;
+              if (fxObj) {
+                if (isClubFourLaserFixture(fxObj) && nextOv[fxObj.dmxStart] !== undefined) {
+                  delete nextOv[fxObj.dmxStart];
+                  ovChanged = true;
+                }
+                const modeProfile = resolveFixtureModeProfile(fxObj);
+                if (modeProfile) {
+                  const modeCh1 = fxObj.dmxStart + modeProfile.modeOffset;
+                  if (nextOv[modeCh1] !== undefined) {
+                    delete nextOv[modeCh1];
+                    ovChanged = true;
+                  }
+                  if (typeof modeProfile.speedOffset === 'number') {
+                    const speedCh1 = fxObj.dmxStart + modeProfile.speedOffset;
+                    if (nextOv[speedCh1] !== undefined) {
+                      delete nextOv[speedCh1];
+                      ovChanged = true;
+                    }
+                  }
+                }
               }
               if (mode === 'dmx') {
                 delete nextModes[id];
@@ -7730,9 +7952,11 @@ export default function App() {
             }
 
             fixtureModesRef.current = nextModes;
+            stateRef.current.fixtureModes = nextModes;
             setFixtureModes(nextModes);
             const patch: Partial<SyncedShowState> = {fixtureModes: nextModes};
             if (ovChanged) {
+              stateRef.current.rawDmxOverrides = nextOv;
               setRawDmxOverrides(nextOv);
               patch.rawDmxOverrides = nextOv;
             }
@@ -7800,6 +8024,7 @@ export default function App() {
                 nextModes[fixtureId] = mode;
               }
               fixtureModesRef.current = nextModes;
+              stateRef.current.fixtureModes = nextModes;
               setFixtureModes(nextModes);
               const patch: Partial<SyncedShowState> = {fixtureModes: nextModes};
               if (mode !== 'dmx') {

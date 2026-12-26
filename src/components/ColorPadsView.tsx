@@ -10,6 +10,7 @@ import {createPortal} from 'react-dom';
 import {
   Aperture,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -233,6 +234,10 @@ export function ColorPadsView({
   const [confirmDeleteGroupId, setConfirmDeleteGroupId] =
     useState<PadRigGroupId | null>(null);
   const [editingGroupId, setEditingGroupId] = useState<PadRigGroupId | null>(null);
+  const [isFixturesSectionOpen, setIsFixturesSectionOpen] = useState(false);
+  const [groupTargetIds, setGroupTargetIds] = useState<
+    Partial<Record<PadRigGroupId, string[]>>
+  >({});
   const [renamingGroupId, setRenamingGroupId] = useState<PadRigGroupId | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [draggedGroupId, setDraggedGroupId] = useState<PadRigGroupId | null>(null);
@@ -666,14 +671,14 @@ export function ColorPadsView({
     for (const def of groupDefs) {
       buckets[def.id] = [];
     }
-    for (const f of colorCapableAll) {
+    for (const f of fixtures) {
       const assigned = groupOverrides[f.id] ?? inferPadRigGroup(f);
       if (assigned && buckets[assigned]) {
         buckets[assigned].push(f);
       }
     }
     return buckets;
-  }, [colorCapableAll, groupDefs, groupOverrides]);
+  }, [fixtures, groupDefs, groupOverrides]);
 
   const missingBuiltInGroups = useMemo(() => {
     const existingIds = new Set(groupDefs.map((g) => g.id));
@@ -1074,32 +1079,32 @@ export function ColorPadsView({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Header + Master 1-Tap Color Palette Bar */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#12151C] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-xl border border-white/[0.08] bg-[#12151C] p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-base font-semibold text-white">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h1 className="font-display text-sm font-semibold text-white">
                 {t.padsTitle}
               </h1>
               <span aria-hidden="true" className="text-slate-600">
                 ·
               </span>
-              <span className="font-mono-tabular text-xs font-medium text-[#00B4FF]">
+              <span className="font-mono-tabular text-[11px] font-medium text-[#00B4FF]">
                 {t.padsConnectedCount(poweredOnCount, visibleFixtures.length)}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">{t.padsSubtitle}</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">{t.padsSubtitle}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {/* Pad Trigger Mode Switch: Toggle (Tap On/Off) vs Flash (Release Off) */}
-            <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-1">
+            <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
               <button
                 type="button"
                 onClick={() => setPadMode('toggle')}
-                className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[28px] rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   padMode === 'toggle'
                     ? 'bg-[#00B4FF]/15 text-[#7AD8FF] border border-[#00B4FF]/45'
                     : 'text-slate-400 hover:text-white border border-transparent'
@@ -1110,7 +1115,7 @@ export function ColorPadsView({
               <button
                 type="button"
                 onClick={() => setPadMode('flash')}
-                className={`flex min-h-[32px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex min-h-[28px] items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   padMode === 'flash'
                     ? 'bg-amber-500/20 text-amber-200 border border-amber-500/45'
                     : 'text-slate-400 hover:text-white border border-transparent'
@@ -1122,7 +1127,7 @@ export function ColorPadsView({
             </div>
 
             {/* Group Filter Tabs */}
-            <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-1">
+            <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
               {(
                 [
                   {id: 'all', label: t.padsFilterAll},
@@ -1135,7 +1140,7 @@ export function ColorPadsView({
                   key={tab.id}
                   type="button"
                   onClick={() => setGroupFilter(tab.id)}
-                  className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[28px] rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     groupFilter === tab.id
                       ? 'bg-[#1A1F29] text-white border border-white/10'
                       : 'text-slate-400 hover:text-white border border-transparent'
@@ -1150,9 +1155,9 @@ export function ColorPadsView({
               type="button"
               onClick={() => onSetBatchPower(visibleFixtures, true)}
               disabled={visibleFixtures.length === 0}
-              className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white whitespace-nowrap shrink-0 disabled:opacity-40"
+              className="flex min-h-[30px] items-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white whitespace-nowrap shrink-0 disabled:opacity-40"
             >
-              <Power className="h-3.5 w-3.5 shrink-0" />
+              <Power className="h-3 w-3 shrink-0" />
               <span>{t.padsAllOnBtn}</span>
             </button>
 
@@ -1160,9 +1165,9 @@ export function ColorPadsView({
               type="button"
               onClick={() => onSetBatchPower(visibleFixtures, false)}
               disabled={visibleFixtures.length === 0}
-              className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 hover:text-white whitespace-nowrap shrink-0 disabled:opacity-40"
+              className="flex min-h-[30px] items-center gap-1 rounded-lg border border-rose-500/45 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 hover:text-white whitespace-nowrap shrink-0 disabled:opacity-40"
             >
-              <Power className="h-3.5 w-3.5 shrink-0" />
+              <Power className="h-3 w-3 shrink-0" />
               <span>{t.padsAllOffBtn}</span>
             </button>
 
@@ -1170,17 +1175,17 @@ export function ColorPadsView({
               type="button"
               onClick={() => onApplyBatchColor(visibleFixtures, null)}
               disabled={!anyFixedColorActive}
-              className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1A1F29] px-3 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-[#00B4FF]/45 hover:text-white whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex min-h-[30px] items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1A1F29] px-2.5 py-0.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-[#00B4FF]/45 hover:text-white whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-[#00B4FF] shrink-0" />
+              <RotateCcw className="h-3 w-3 text-[#00B4FF] shrink-0" />
               <span>{t.padsAutoFxBtn}</span>
             </button>
           </div>
         </div>
 
         {/* Master 1-Tap Color Palette + Master UV Strip */}
-        <div className="mt-3 border-t border-white/[0.08] pt-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-400">
+        <div className="mt-2 border-t border-white/[0.08] pt-2">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-400">
             <div className="flex flex-wrap items-center gap-2">
               <span>{t.padsMasterTitle}</span>
               {colorsSavedFeedback && (
@@ -1208,7 +1213,7 @@ export function ColorPadsView({
                     ? setIsEditingColors(false)
                     : handleOpenColorEditor()
                 }
-                className={`flex min-h-[34px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex min-h-[28px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   isEditingColors
                     ? 'border-[#00B4FF] bg-[#00B4FF]/20 text-[#7AD8FF]'
                     : 'border-white/10 bg-[#1A1F29] text-slate-200 hover:border-[#00B4FF]/45 hover:text-white'
@@ -1373,7 +1378,7 @@ export function ColorPadsView({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-7 xl:grid-cols-[repeat(14,minmax(0,1fr))]">
               {padPalette.map((swatch) => {
                 const colorLabel = getSwatchDisplayName(swatch);
                 const isSelected = sharedFixedColor === swatch.hex.toUpperCase();
@@ -1408,21 +1413,32 @@ export function ColorPadsView({
                       if (padMode === 'flash') e.preventDefault();
                     }}
                     disabled={colorCapableVisible.length === 0}
+                    title={colorLabel}
                     aria-label={t.padsMasterColorAria(colorLabel)}
-                    className={`relative flex min-h-[44px] min-w-0 select-none items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[clamp(0.7rem,0.8vw,0.78rem)] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-3px_0_rgba(0,0,0,0.3)] transition-all active:scale-[0.97] disabled:opacity-40 ${
-                      isSelected
-                        ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-[#12151C]'
-                        : 'border-white/15 hover:border-white/60'
-                    } ${lightText ? 'text-white' : 'text-slate-950'}`}
-                    style={{
-                      backgroundColor: swatch.hex,
-                      boxShadow: isSelected
-                        ? `0 0 18px ${swatch.hex}66, inset 0 1px 0 rgba(255,255,255,0.35)`
-                        : undefined,
-                    }}
+                    className="group flex min-w-0 select-none flex-col items-center gap-1 disabled:opacity-40"
                   >
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.75]" />}
-                    <span className="truncate">{colorLabel}</span>
+                    <span
+                      className={`relative flex aspect-square max-h-11 w-full items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-3px_0_rgba(0,0,0,0.32)] transition-all group-hover:scale-[1.03] group-active:scale-95 ${
+                        isSelected
+                          ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-[#12151C]'
+                          : 'border-white/20 group-hover:border-white/75'
+                      } ${lightText ? 'text-white' : 'text-slate-950'}`}
+                      style={{
+                        backgroundColor: swatch.hex,
+                        boxShadow: isSelected
+                          ? `0 0 16px ${swatch.hex}77, inset 0 1px 0 rgba(255,255,255,0.38)`
+                          : undefined,
+                      }}
+                    >
+                      {isSelected && <Check className="h-4 w-4 shrink-0 stroke-[2.75]" />}
+                    </span>
+                    <span
+                      className={`max-w-full truncate text-[10px] font-medium leading-tight ${
+                        isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
+                      }`}
+                    >
+                      {colorLabel}
+                    </span>
                   </button>
                 );
               })}
@@ -1432,7 +1448,7 @@ export function ColorPadsView({
       </section>
 
       {/* 5 Equipment Groups: Wash, Wash 2, Beams, Barras, Barra Rotativa */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <h2 className="font-display text-sm font-semibold text-white">
             {t.padsGroupSectionTitle}
@@ -1591,7 +1607,7 @@ export function ColorPadsView({
             );
           })()}
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2 xl:grid-cols-3">
           {groupDefs.length === 0 && (
             <div className="col-span-full rounded-xl border border-dashed border-white/15 bg-[#0D0F14] px-4 py-6 text-center text-xs text-slate-400">
               {isPt
@@ -1609,21 +1625,43 @@ export function ColorPadsView({
               rotatingBar: t.padsGroupRotatingBarLabel,
             });
             const groupFixtures = rigGroups[groupId] ?? [];
+            const rawSelectedIds = groupTargetIds[groupId] ?? [];
+            const selectedFixtureIds = rawSelectedIds.filter((id) =>
+              groupFixtures.some((fx) => fx.id === id),
+            );
+            const hasIndividualSelection = selectedFixtureIds.length > 0;
+            const targetGroupFixtures = hasIndividualSelection
+              ? groupFixtures.filter((fx) => selectedFixtureIds.includes(fx.id))
+              : groupFixtures;
+            const groupAllFoggers =
+              targetGroupFixtures.length > 0 &&
+              targetGroupFixtures.every((fx) => fx.type === 'fogger');
+            const colorTargetFixtures = targetGroupFixtures.filter(
+              (fx) => fx.type !== 'fogger',
+            );
+            const anyFoggerFlashing =
+              groupAllFoggers &&
+              targetGroupFixtures.some((fx) => Boolean(fixtureFlashes[fx.id]));
+            const selectedNumbersLabel = selectedFixtureIds
+              .map((id) => groupFixtures.findIndex((fx) => fx.id === id) + 1)
+              .filter((n) => n > 0)
+              .sort((a, b) => a - b)
+              .join(',');
             const iconHint = iconKindToThumbnailHint(groupDef.iconKind, groupId);
-            const groupOnFixtures = groupFixtures.filter((f) =>
+            const groupOnFixtures = targetGroupFixtures.filter((f) =>
               isFixturePoweredOn(f),
             );
             const groupPoweredOn = groupOnFixtures.length > 0;
 
             const firstFixed =
-              groupFixtures.length > 0
-                ? fixtureColors[groupFixtures[0].id]?.toUpperCase()
+              colorTargetFixtures.length > 0
+                ? fixtureColors[colorTargetFixtures[0].id]?.toUpperCase()
                 : undefined;
             const groupSharedColor =
-              groupFixtures.length > 0 &&
+              colorTargetFixtures.length > 0 &&
               Boolean(firstFixed) &&
-              !fixtureUvs[groupFixtures[0].id] &&
-              groupFixtures.every(
+              !fixtureUvs[colorTargetFixtures[0].id] &&
+              colorTargetFixtures.every(
                 (f) =>
                   isFixturePoweredOn(f) &&
                   !fixtureUvs[f.id] &&
@@ -1633,15 +1671,15 @@ export function ColorPadsView({
                 : null;
 
             const groupSharedPureUv =
-              groupFixtures.length > 0 &&
-              groupFixtures.every(
+              colorTargetFixtures.length > 0 &&
+              colorTargetFixtures.every(
                 (f) =>
                   isFixturePoweredOn(f) &&
                   Boolean(fixtureUvs[f.id]) &&
                   !fixtureColors[f.id],
               );
 
-            const groupAnyFixedColor = groupFixtures.some(
+            const groupAnyFixedColor = colorTargetFixtures.some(
               (f) => Boolean(fixtureColors[f.id]) || Boolean(fixtureUvs[f.id]),
             );
 
@@ -1656,7 +1694,7 @@ export function ColorPadsView({
               : groupSharedColor ?? (groupSharedPureUv ? '#6C16F5' : groupLiveHex);
 
             const groupDimmerVal =
-              groupFixtures.length === 0 || !groupPoweredOn
+              targetGroupFixtures.length === 0 || !groupPoweredOn
                 ? 0
                 : Math.round(
                     groupOnFixtures.reduce(
@@ -1705,7 +1743,7 @@ export function ColorPadsView({
                       }
                     : undefined
                 }
-                className={`relative flex flex-col justify-between rounded-xl border p-3.5 ${
+                className={`relative flex flex-col justify-between rounded-xl border p-3 ${
                   groupDefs.length > 1 && !isRenaming
                     ? isDragged
                       ? 'cursor-grabbing select-none'
@@ -1939,7 +1977,7 @@ export function ColorPadsView({
                             prev === groupId ? null : groupId,
                           )
                         }
-                        className={`flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        className={`flex min-h-[28px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           isAssigning
                             ? 'border-[#00B4FF] bg-[#00B4FF]/20 text-[#7AD8FF]'
                             : 'border-white/10 bg-[#1A1F29] text-slate-300 hover:border-white/25 hover:text-white'
@@ -1956,12 +1994,12 @@ export function ColorPadsView({
                       <button
                         type="button"
                         onClick={() =>
-                          onSetBatchPower(groupFixtures, !groupPoweredOn)
+                          onSetBatchPower(targetGroupFixtures, !groupPoweredOn)
                         }
-                        disabled={groupFixtures.length === 0}
+                        disabled={targetGroupFixtures.length === 0}
                         aria-pressed={groupPoweredOn}
                         aria-label={t.padsGroupPowerAria(groupLabel)}
-                        className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 active:scale-[0.97] disabled:opacity-40 ${
+                        className={`flex min-h-[28px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap shrink-0 active:scale-[0.97] disabled:opacity-40 ${
                           groupPoweredOn
                             ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
                             : 'border-white/10 bg-[#1A1F29] text-slate-300 hover:border-white/30 hover:text-white'
@@ -2003,7 +2041,7 @@ export function ColorPadsView({
                           onClick={() => setConfirmDeleteGroupId(groupId)}
                           title={isPt ? `Eliminar grupo ${groupLabel}` : `Delete group ${groupLabel}`}
                           aria-label={isPt ? `Eliminar grupo ${groupLabel}` : `Delete group ${groupLabel}`}
-                          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#1A1F29] text-slate-400 transition-colors hover:border-rose-500/50 hover:bg-rose-500/15 hover:text-rose-300"
+                          className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#1A1F29] text-slate-400 transition-colors hover:border-rose-500/50 hover:bg-rose-500/15 hover:text-rose-300"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2018,7 +2056,7 @@ export function ColorPadsView({
                         {t.padsGroupAssignHint}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {colorCapableAll.map((fx) => {
+                        {fixtures.map((fx) => {
                           const belongsHere =
                             (groupOverrides[fx.id] ?? inferPadRigGroup(fx)) ===
                             groupId;
@@ -2131,8 +2169,8 @@ export function ColorPadsView({
                   ) : (
                     <>
                       {/* Dimmer Intensity Fader */}
-                      <div className="mt-2.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] px-3 py-2">
-                        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] leading-none">
+                      <div className="mt-2 rounded-lg border border-white/[0.08] bg-[#0A0B0E] px-2.5 py-1.5">
+                        <div className="mb-1 flex items-center justify-between gap-2 text-[10px] leading-none">
                           <span className="flex items-center gap-1.5 font-medium text-slate-300">
                             <Sun className="h-3.5 w-3.5 text-[#00B4FF] shrink-0" />
                             <span>
@@ -2157,7 +2195,7 @@ export function ColorPadsView({
                           value={groupDimmerVal}
                           onChange={(e) =>
                             onChangeBatchFixtureDimmer(
-                              groupFixtures,
+                              targetGroupFixtures,
                               Number(e.target.value),
                             )
                           }
@@ -2186,139 +2224,227 @@ export function ColorPadsView({
                         }}
                       />
 
-                      {/* Palette Header (UV + Auto FX) */}
-                      <div className="mt-2.5 mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span className="font-mono-tabular text-slate-400">
-                          {!groupPoweredOn
-                            ? t.padsStateOff
-                            : groupSharedPureUv
-                              ? t.padsUvPureLabel
-                              : groupSharedColor
-                                ? t.padsFixedColorLabel(groupSharedColor)
-                                : t.padsAutoFxLabel}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (padMode !== 'toggle') return;
-                              if (groupSharedPureUv) {
-                                onTurnOffColorPadTargets(groupFixtures);
-                              } else {
-                                onApplyBatchUv(groupFixtures, null);
-                              }
-                            }}
-                            onPointerDown={(e) =>
-                              handleUvFlashPointerDown(e, groupFixtures, null)
-                            }
-                            onKeyDown={(e) =>
-                              handleUvFlashKeyDown(
-                                e,
-                                `grp:${groupId}:uv:pure`,
-                                groupFixtures,
-                                null,
-                              )
-                            }
-                            onKeyUp={(e) =>
-                              handleFlashKeyUp(e, `grp:${groupId}:uv:pure`)
-                            }
-                            onContextMenu={(e) => {
-                              if (padMode === 'flash') e.preventDefault();
-                            }}
-                            className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
-                              groupSharedPureUv
-                                ? 'border-violet-300 bg-[#6C16F5] text-white ring-1 ring-violet-300'
-                                : 'border-violet-500/45 bg-violet-950/50 text-violet-200 hover:border-violet-400 hover:bg-violet-900/60'
-                            }`}
-                          >
-                            <Sparkles className="h-2.5 w-2.5 shrink-0" />
-                            <span>UV</span>
-                          </button>
-
-                          {groupAnyFixedColor && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onApplyBatchColor(groupFixtures, null)
-                              }
-                              className="flex min-h-[28px] items-center gap-1 rounded-md border border-white/10 bg-[#1A1F29] px-2 py-0.5 text-[10px] font-medium text-slate-300 hover:border-[#00B4FF]/45 hover:text-white whitespace-nowrap shrink-0"
-                            >
-                              <RotateCcw className="h-2.5 w-2.5 text-[#00B4FF] shrink-0" />
-                              <span>{t.padsAutoFxBtn}</span>
-                            </button>
+                      {/* Palette Header (1,2,3... Fixture Selector + UV + Auto FX) */}
+                      <div className="mt-2 mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1">
+                          {groupFixtures.map((fx, fxIdx) => {
+                            const isPicked = selectedFixtureIds.includes(fx.id);
+                            const fxOn = isFixturePoweredOn(fx);
+                            return (
+                              <button
+                                key={fx.id}
+                                type="button"
+                                title={fx.name}
+                                aria-pressed={isPicked}
+                                aria-label={
+                                  isPt
+                                    ? `Selecionar ${fxIdx + 1} (${fx.name})`
+                                    : `Select ${fxIdx + 1} (${fx.name})`
+                                }
+                                onClick={() =>
+                                  setGroupTargetIds((prev) => {
+                                    const current = (prev[groupId] ?? []).filter((id) =>
+                                      groupFixtures.some((item) => item.id === id),
+                                    );
+                                    const next = current.includes(fx.id)
+                                      ? current.filter((id) => id !== fx.id)
+                                      : [...current, fx.id];
+                                    return {...prev, [groupId]: next};
+                                  })
+                                }
+                                className={`font-mono-tabular flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded border px-1 text-[10px] font-bold leading-none transition-colors active:scale-95 ${
+                                  isPicked
+                                    ? 'border-[#00B4FF] bg-[#00B4FF]/25 text-white ring-1 ring-[#00B4FF]/60'
+                                    : fxOn
+                                      ? 'border-white/15 bg-[#0A0B0E] text-slate-300 hover:border-white/45 hover:text-white'
+                                      : 'border-white/10 bg-[#0A0B0E]/60 text-slate-500 hover:border-white/30 hover:text-slate-300'
+                                }`}
+                              >
+                                {fxIdx + 1}
+                              </button>
+                            );
+                          })}
+                          {hasIndividualSelection && (
+                            <span className="font-mono-tabular ml-0.5 text-[10px] font-medium text-[#7AD8FF]">
+                              #{selectedNumbersLabel}
+                            </span>
                           )}
                         </div>
-                      </div>
 
-                      {/* Customizable Group Palette */}
-                      <div className="grid grid-cols-7 gap-1.5">
-                        {padPalette.map((swatch) => {
-                          const colorLabel = getSwatchDisplayName(swatch);
-                          const isSelected =
-                            groupSharedColor === swatch.hex.toUpperCase();
-                          const checkDark = isLightSwatch(swatch.hex);
-                          const grpKeyTag = `grp:${groupId}:${swatch.id}:${swatch.hex}`;
-
-                          return (
+                        {!groupAllFoggers && (
+                          <div className="flex items-center gap-1.5">
                             <button
-                              key={swatch.id}
                               type="button"
                               onClick={() => {
                                 if (padMode !== 'toggle') return;
-                                if (isSelected) {
-                                  onTurnOffColorPadTargets(groupFixtures);
+                                if (groupSharedPureUv) {
+                                  onTurnOffColorPadTargets(colorTargetFixtures);
                                 } else {
-                                  onApplyBatchColor(groupFixtures, swatch.hex);
+                                  onApplyBatchUv(colorTargetFixtures, null);
                                 }
                               }}
                               onPointerDown={(e) =>
-                                handleFlashPointerDown(
-                                  e,
-                                  groupFixtures,
-                                  swatch.hex,
-                                )
+                                handleUvFlashPointerDown(e, colorTargetFixtures, null)
                               }
                               onKeyDown={(e) =>
-                                handleFlashKeyDown(
+                                handleUvFlashKeyDown(
                                   e,
-                                  grpKeyTag,
-                                  groupFixtures,
-                                  swatch.hex,
+                                  `grp:${groupId}:uv:pure`,
+                                  colorTargetFixtures,
+                                  null,
                                 )
                               }
-                              onKeyUp={(e) => handleFlashKeyUp(e, grpKeyTag)}
+                              onKeyUp={(e) =>
+                                handleFlashKeyUp(e, `grp:${groupId}:uv:pure`)
+                              }
                               onContextMenu={(e) => {
                                 if (padMode === 'flash') e.preventDefault();
                               }}
-                              title={colorLabel}
-                              aria-label={t.padsSelectColorAria(
-                                colorLabel,
-                                groupLabel,
-                              )}
-                              className={`flex min-h-[44px] select-none items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-3px_0_rgba(0,0,0,0.3)] transition-all active:scale-95 ${
-                                isSelected
-                                  ? 'border-white ring-2 ring-white ring-offset-1 ring-offset-[#12151C]'
-                                  : 'border-white/15 opacity-90 hover:opacity-100 hover:border-white/60'
+                              className={`flex min-h-[24px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+                                groupSharedPureUv
+                                  ? 'border-violet-300 bg-[#6C16F5] text-white ring-1 ring-violet-300'
+                                  : 'border-violet-500/45 bg-violet-950/50 text-violet-200 hover:border-violet-400 hover:bg-violet-900/60'
                               }`}
-                              style={{
-                                backgroundColor: swatch.hex,
-                                boxShadow: isSelected
-                                  ? `0 0 14px ${swatch.hex}66, inset 0 1px 0 rgba(255,255,255,0.35)`
-                                  : undefined,
-                              }}
                             >
-                              {isSelected && (
-                                <Check
-                                  className={`h-4 w-4 stroke-[2.75] ${
-                                    checkDark ? 'text-slate-950' : 'text-white'
-                                  }`}
-                                />
-                              )}
+                              <Sparkles className="h-2.5 w-2.5 shrink-0" />
+                              <span>UV</span>
                             </button>
-                          );
-                        })}
+
+                            {groupAnyFixedColor && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onApplyBatchColor(colorTargetFixtures, null)
+                                }
+                                className="flex min-h-[24px] items-center gap-1 rounded-md border border-white/10 bg-[#1A1F29] px-2 py-0.5 text-[10px] font-medium text-slate-300 hover:border-[#00B4FF]/45 hover:text-white whitespace-nowrap shrink-0"
+                              >
+                                <RotateCcw className="h-2.5 w-2.5 text-[#00B4FF] shrink-0" />
+                                <span>{t.padsAutoFxBtn}</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
+
+                      {groupAllFoggers ? (
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSetBatchPower(targetGroupFixtures, !groupPoweredOn)
+                            }
+                            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                              groupPoweredOn
+                                ? 'border-[#00B4FF] bg-[#00B4FF]/20 text-white shadow-[0_0_16px_rgba(0,180,255,0.22)]'
+                                : 'border-white/10 bg-[#1A1F29] text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <Power className="h-4 w-4 shrink-0" />
+                            <span>
+                              {groupPoweredOn ? t.padsSmokeActiveLabel : t.padsSmokeIdleLabel}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onPointerDown={() =>
+                              targetGroupFixtures.forEach((fx) =>
+                                onSetFixtureFlash(fx.id, true),
+                              )
+                            }
+                            onPointerUp={() =>
+                              targetGroupFixtures.forEach((fx) =>
+                                onSetFixtureFlash(fx.id, false),
+                              )
+                            }
+                            onPointerLeave={() =>
+                              targetGroupFixtures.forEach((fx) =>
+                                onSetFixtureFlash(fx.id, false),
+                              )
+                            }
+                            onPointerCancel={() =>
+                              targetGroupFixtures.forEach((fx) =>
+                                onSetFixtureFlash(fx.id, false),
+                              )
+                            }
+                            className={`flex min-h-[44px] select-none items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                              anyFoggerFlashing
+                                ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-[0_0_18px_rgba(245,158,11,0.45)]'
+                                : 'border-white/10 bg-[#1A1F29] text-slate-200 hover:border-amber-500/50'
+                            }`}
+                          >
+                            <Flame className="h-4 w-4 shrink-0" />
+                            <span>{t.padsSmokeHoldBtn}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-7 gap-1.5">
+                          {padPalette.map((swatch) => {
+                            const colorLabel = getSwatchDisplayName(swatch);
+                            const isSelected =
+                              groupSharedColor === swatch.hex.toUpperCase();
+                            const checkDark = isLightSwatch(swatch.hex);
+                            const grpKeyTag = `grp:${groupId}:${swatch.id}:${swatch.hex}`;
+
+                            return (
+                              <button
+                                key={swatch.id}
+                                type="button"
+                                onClick={() => {
+                                  if (padMode !== 'toggle') return;
+                                  if (isSelected) {
+                                    onTurnOffColorPadTargets(colorTargetFixtures);
+                                  } else {
+                                    onApplyBatchColor(colorTargetFixtures, swatch.hex);
+                                  }
+                                }}
+                                onPointerDown={(e) =>
+                                  handleFlashPointerDown(
+                                    e,
+                                    colorTargetFixtures,
+                                    swatch.hex,
+                                  )
+                                }
+                                onKeyDown={(e) =>
+                                  handleFlashKeyDown(
+                                    e,
+                                    grpKeyTag,
+                                    colorTargetFixtures,
+                                    swatch.hex,
+                                  )
+                                }
+                                onKeyUp={(e) => handleFlashKeyUp(e, grpKeyTag)}
+                                onContextMenu={(e) => {
+                                  if (padMode === 'flash') e.preventDefault();
+                                }}
+                                title={colorLabel}
+                                aria-label={t.padsSelectColorAria(
+                                  colorLabel,
+                                  groupLabel,
+                                )}
+                                className={`flex aspect-square w-full select-none items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.26),inset_0_-3px_0_rgba(0,0,0,0.32)] transition-all hover:scale-[1.04] active:scale-95 ${
+                                  isSelected
+                                    ? 'border-white ring-2 ring-white ring-offset-1 ring-offset-[#12151C]'
+                                    : 'border-white/20 opacity-92 hover:opacity-100 hover:border-white/70'
+                                }`}
+                                style={{
+                                  backgroundColor: swatch.hex,
+                                  boxShadow: isSelected
+                                    ? `0 0 14px ${swatch.hex}77, inset 0 1px 0 rgba(255,255,255,0.38)`
+                                    : undefined,
+                                }}
+                              >
+                                {isSelected && (
+                                  <Check
+                                    className={`h-4 w-4 stroke-[2.75] ${
+                                      checkDark ? 'text-slate-950' : 'text-white'
+                                    }`}
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -2328,13 +2454,39 @@ export function ColorPadsView({
         </div>
       </section>
 
-      {/* Connected Fixtures Pad Grid */}
-      {visibleFixtures.length === 0 ? (
-        <section className="rounded-xl border border-white/[0.08] bg-[#12151C] py-12 text-center">
-          <p className="text-sm text-slate-300">{t.padsEmptyGroup}</p>
-        </section>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {/* Connected Fixtures Pad Grid (collapsible submenu) */}
+      <section className="space-y-2">
+        <button
+          type="button"
+          onClick={() => setIsFixturesSectionOpen((prev) => !prev)}
+          aria-expanded={isFixturesSectionOpen}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#12151C] px-3.5 py-2.5 text-left transition-colors hover:border-white/25 hover:bg-[#171C26]"
+        >
+          <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-white">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[#00B4FF]" />
+            <span className="truncate">
+              {isPt ? 'Equipamentos Individuais' : 'Individual Fixtures'}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="font-mono-tabular text-[11px] font-medium text-[#00B4FF]">
+              {t.padsConnectedCount(poweredOnCount, visibleFixtures.length)}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 transition-transform ${
+                isFixturesSectionOpen ? 'rotate-180 text-[#00B4FF]' : ''
+              }`}
+            />
+          </span>
+        </button>
+
+        {isFixturesSectionOpen &&
+          (visibleFixtures.length === 0 ? (
+            <div className="rounded-xl border border-white/[0.08] bg-[#12151C] py-12 text-center">
+              <p className="text-sm text-slate-300">{t.padsEmptyGroup}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleFixtures.map((f) => {
             const poweredOn = isFixturePoweredOn(f);
             const liveOut = liveOutputMap.get(f.id);
@@ -2359,7 +2511,7 @@ export function ColorPadsView({
             return (
               <article
                 key={f.id}
-                className={`flex flex-col justify-between rounded-xl border p-3.5 transition-colors ${
+                className={`flex flex-col justify-between rounded-xl border p-3 transition-colors ${
                   poweredOn
                     ? isUvActive
                       ? 'border-violet-500/45 bg-[#141225]'
@@ -2369,19 +2521,19 @@ export function ColorPadsView({
               >
                 <div>
                   {/* Top Row: Fixture Identity (left) + Power & Horizontal Intensity Fader in Top-Right Corner */}
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <FixtureThumbnail
                         fixture={f}
                         color={displayColor}
                         active={poweredOn}
-                        size="md"
+                        size="sm"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-sm font-semibold text-white">
+                        <h2 className="truncate text-xs font-semibold text-white">
                           {f.name}
                         </h2>
-                        <div className="truncate text-[11px] text-slate-400 font-mono-tabular">
+                        <div className="truncate text-[10px] text-slate-400 font-mono-tabular">
                           CH {String(f.dmxStart).padStart(3, '0')} · {f.channelCount}ch ·{' '}
                           {effectiveDimPct}%
                         </div>
@@ -2389,12 +2541,12 @@ export function ColorPadsView({
                     </div>
 
                     {/* Top-Right Corner: ON/OFF Power Button + Horizontal Intensity Fader */}
-                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <div className="flex shrink-0 flex-col items-end gap-1">
                       <button
                         type="button"
                         onClick={() => onToggleFixturePower(f)}
                         aria-label={t.padsTogglePowerAria(f.name)}
-                        className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 active:scale-[0.97] ${
+                        className={`flex min-h-[26px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap shrink-0 active:scale-[0.97] ${
                           poweredOn
                             ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
                             : 'border-white/10 bg-[#1A1F29] text-slate-400 hover:border-white/30 hover:text-white'
@@ -2407,12 +2559,12 @@ export function ColorPadsView({
                               : 'bg-slate-600'
                           }`}
                         />
-                        <Power className="h-3 w-3 shrink-0" />
+                        <Power className="h-2.5 w-2.5 shrink-0" />
                         <span>{poweredOn ? t.padsStateOn : t.padsStateOff}</span>
                       </button>
 
-                      <div className="min-w-[140px] rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 sm:min-w-[148px]">
-                        <div className="mb-1 flex items-center justify-between gap-1.5 text-[10px] leading-none">
+                      <div className="min-w-[112px] rounded-md border border-white/[0.08] bg-[#0A0B0E] px-1.5 py-1 sm:min-w-[120px]">
+                        <div className="mb-0.5 flex items-center justify-between gap-1 text-[9px] leading-none">
                           <span className="flex items-center gap-1 font-medium text-slate-300 whitespace-nowrap">
                             <Sun className="h-2.5 w-2.5 text-[#00B4FF] shrink-0" />
                             <span>{t.padsIntensityLabel}</span>
@@ -2447,7 +2599,7 @@ export function ColorPadsView({
                   {/* Live Color Output Indicator Bar */}
                   <div
                     aria-hidden="true"
-                    className="mt-2.5 h-1.5 w-full rounded-full transition-colors"
+                    className="mt-2 h-1 w-full rounded-full transition-colors"
                     style={{
                       backgroundColor: poweredOn ? displayColor : '#1A1F29',
                       opacity: poweredOn ? 0.95 : 0.45,
@@ -2490,7 +2642,7 @@ export function ColorPadsView({
                     </div>
                   ) : (
                     <>
-                      <div className="mt-3 grid grid-cols-7 gap-1.5">
+                      <div className="mt-2.5 grid grid-cols-7 gap-1.5">
                         {padPalette.map((swatch) => {
                           const colorLabel = getSwatchDisplayName(swatch);
                           const isPadActive =
@@ -2520,22 +2672,22 @@ export function ColorPadsView({
                               }}
                               title={colorLabel}
                               aria-label={t.padsSelectColorAria(colorLabel, f.name)}
-                              className={`flex min-h-[44px] select-none items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-3px_0_rgba(0,0,0,0.3)] transition-all active:scale-95 ${
+                              className={`flex aspect-square w-full select-none items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.26),inset_0_-3px_0_rgba(0,0,0,0.32)] transition-all hover:scale-[1.04] active:scale-95 ${
                                 isPadActive
                                   ? 'border-white ring-2 ring-white ring-offset-1 ring-offset-[#12151C]'
-                                  : 'border-white/15 opacity-85 hover:opacity-100 hover:border-white/60'
+                                  : 'border-white/20 opacity-88 hover:opacity-100 hover:border-white/70'
                               }`}
                               style={{
                                 backgroundColor: swatch.hex,
                                 opacity: !poweredOn && !isPadActive ? 0.45 : undefined,
                                 boxShadow: isPadActive
-                                  ? `0 0 14px ${swatch.hex}66, inset 0 1px 0 rgba(255,255,255,0.35)`
+                                  ? `0 0 14px ${swatch.hex}77, inset 0 1px 0 rgba(255,255,255,0.38)`
                                   : undefined,
                               }}
                             >
                               {isPadActive && (
                                 <Check
-                                  className={`h-4 w-4 stroke-[2.75] ${
+                                  className={`h-3.5 w-3.5 stroke-[2.75] ${
                                     checkDark ? 'text-slate-950' : 'text-white'
                                   }`}
                                 />
@@ -2546,8 +2698,8 @@ export function ColorPadsView({
                       </div>
 
                       {/* Dedicated Per-Fixture UV Blacklight Palette */}
-                      <div className="mt-2.5 rounded-lg border border-violet-500/25 bg-[#06070A] p-2">
-                        <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
+                      <div className="mt-2 rounded-lg border border-violet-500/25 bg-[#06070A] p-1.5">
+                        <div className="mb-1 flex items-center justify-between text-[9px] font-semibold uppercase tracking-wider">
                           <span className="flex items-center gap-1 text-violet-300">
                             <Sparkles className="h-3 w-3 shrink-0" />
                             <span>{t.padsUvPaletteLabel}</span>
@@ -2589,7 +2741,7 @@ export function ColorPadsView({
                                 }}
                                 title={label}
                                 aria-label={t.padsUvSelectAria(label, f.name)}
-                                className={`flex min-h-[44px] min-w-0 select-none items-center justify-center gap-1 rounded-md border px-1.5 text-[clamp(0.6rem,0.68vw,0.68rem)] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-3px_0_rgba(0,0,0,0.3)] transition-all active:scale-95 whitespace-nowrap ${
+                                className={`flex min-h-[32px] min-w-0 select-none items-center justify-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-2px_0_rgba(0,0,0,0.3)] transition-all active:scale-95 whitespace-nowrap ${
                                   isUvPadActive
                                     ? 'border-violet-200 ring-2 ring-violet-300 ring-offset-1 ring-offset-[#06070A]'
                                     : 'border-violet-400/30 opacity-85 hover:opacity-100 hover:border-violet-300/70'
@@ -2615,7 +2767,7 @@ export function ColorPadsView({
 
                 {/* Footer Status & Custom Color / Clear Row */}
                 {f.type !== 'fogger' && (
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5 text-[11px]">
+                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-2 text-[10px]">
                     <span className="truncate font-mono-tabular text-slate-400">
                       {!poweredOn
                         ? t.padsStateOff
@@ -2628,10 +2780,10 @@ export function ColorPadsView({
                               : t.padsAutoFxLabel}
                     </span>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <label
                         title={t.padsCustomColorAria(f.name)}
-                        className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded border border-white/10 bg-[#1A1F29] px-2.5 text-[11px] font-medium text-slate-300 hover:border-[#00B4FF]/45 hover:text-white"
+                        className="inline-flex min-h-[26px] cursor-pointer items-center gap-1 rounded border border-white/10 bg-[#1A1F29] px-2 text-[10px] font-medium text-slate-300 hover:border-[#00B4FF]/45 hover:text-white"
                       >
                         <Palette className="h-3 w-3 text-[#00B4FF]" />
                         <input
@@ -2649,7 +2801,7 @@ export function ColorPadsView({
                         <button
                           type="button"
                           onClick={() => onClearFixtureColor(f.id)}
-                          className="min-h-[32px] rounded border border-white/10 bg-[#1A1F29] px-2.5 text-[11px] font-medium text-slate-300 hover:border-white/30 hover:text-white whitespace-nowrap shrink-0"
+                          className="min-h-[26px] rounded border border-white/10 bg-[#1A1F29] px-2 text-[10px] font-medium text-slate-300 hover:border-white/30 hover:text-white whitespace-nowrap shrink-0"
                         >
                           {t.padsClearColorBtn}
                         </button>
@@ -2660,8 +2812,9 @@ export function ColorPadsView({
               </article>
             );
           })}
-        </div>
-      )}
+            </div>
+          ))}
+      </section>
 
       {opticalModalMode &&
         typeof document !== 'undefined' &&

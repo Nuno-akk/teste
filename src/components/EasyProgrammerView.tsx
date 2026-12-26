@@ -1102,7 +1102,7 @@ export function EasyProgrammerView({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-7">
+        <div className="grid grid-cols-7 gap-2">
           {padPalette.slice(0, 14).map((swatch) => {
             const isActive =
               activeColorHex.toUpperCase() === swatch.hex.toUpperCase() && !anySelectedUv;
@@ -1117,17 +1117,17 @@ export function EasyProgrammerView({
                   if (flashFx.blackout) onChangeFlashFx({...flashFx, blackout: false});
                   onApplyTargetsColor(selectedLightIds, swatch.hex);
                 }}
-                className={`group flex flex-col items-center gap-1 rounded-lg border p-1 transition-transform hover:scale-[1.03] active:scale-95 ${
-                  isActive
-                    ? 'border-white bg-white/10 ring-2 ring-sky-400'
-                    : 'border-white/15 bg-[#151D2E]'
-                }`}
+                className="group flex min-w-0 flex-col items-center gap-1 transition-transform active:scale-95 disabled:opacity-40"
               >
                 <span
-                  className="block h-9 w-full rounded"
+                  className={`block aspect-square max-h-11 w-full rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-3px_0_rgba(0,0,0,0.32)] transition-transform group-hover:scale-[1.03] ${
+                    isActive
+                      ? 'border-white ring-2 ring-sky-400 ring-offset-1 ring-offset-[#0B101B]'
+                      : 'border-white/20 group-hover:border-white/75'
+                  }`}
                   style={{backgroundColor: swatch.hex}}
                 />
-                <span className="max-w-full truncate text-[11px] font-medium leading-tight text-slate-200">
+                <span className="max-w-full truncate text-[10px] font-medium leading-tight text-slate-300 group-hover:text-white">
                   {label}
                 </span>
               </button>

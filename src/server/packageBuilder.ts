@@ -4,7 +4,11 @@ import path from 'node:path';
 import {promisify} from 'node:util';
 import {ZipBuilder} from './zipBuilder.ts';
 import {buildStandaloneHostServerBundle} from './hostServerBundler.ts';
-import {buildPackageFixturesFiles} from './packageFixtures.ts';
+import {
+  buildBakedWindowScript,
+  buildPackageFixturesFiles,
+  serializeShowBackupJson,
+} from './packageFixtures.ts';
 import {stampHtmlWithVersion} from './packageVersion.ts';
 import {
   buildInstallWindowsBat,
@@ -379,6 +383,7 @@ SAVED FIXTURES BACKUP
 
 export interface PackageBuildOptions {
   fixtures?: Fixture[];
+  showBackupPayload?: Record<string, unknown> | null;
   versionTag?: string;
   versionNumber?: number;
   includeLauncherExe?: boolean;
@@ -394,11 +399,16 @@ export function buildWindowsPackageZip(
   const includeSetupScripts = options?.includeSetupScripts ?? includeLauncherExe;
   const distDir = ensureBuiltDist(rootDir);
   const zip = new ZipBuilder();
+  const bakedScript = buildBakedWindowScript({
+    fixtures: options?.fixtures,
+    showBackupPayload: options?.showBackupPayload,
+  });
+  const showBackupJson = serializeShowBackupJson(options?.showBackupPayload);
 
   // Standalone compiled build (works via file:// double-click or static server)
   collectFiles(rootDir, distDir, 'dist', zip, (rel, data) =>
     rel === 'dist/index.html'
-      ? stampHtmlWithVersion(data.toString('utf8'), versionTag)
+      ? stampHtmlWithVersion(data.toString('utf8'), versionTag, bakedScript)
       : data,
   );
 
@@ -406,6 +416,9 @@ export function buildWindowsPackageZip(
   const fixtureFiles = buildPackageFixturesFiles(options?.fixtures ?? [], versionTag);
   for (const ff of fixtureFiles) {
     zip.addFile(ff.relativePath, ff.content);
+  }
+  if (showBackupJson) {
+    zip.addFile('lightviana-show-backup.json', showBackupJson);
   }
   zip.addFile(
     'VERSION.txt',
@@ -476,11 +489,16 @@ export function buildAndroidPackageZip(
   const versionNumber = Math.max(1, options?.versionNumber ?? 1);
   const distDir = ensureBuiltDist(rootDir);
   const zip = new ZipBuilder();
+  const bakedScript = buildBakedWindowScript({
+    fixtures: options?.fixtures,
+    showBackupPayload: options?.showBackupPayload,
+  });
+  const showBackupJson = serializeShowBackupJson(options?.showBackupPayload);
 
   // Direct standalone offline web bundle for Android browsers / file managers
   collectFiles(rootDir, distDir, 'www', zip, (rel, data) =>
     rel === 'www/index.html'
-      ? stampHtmlWithVersion(data.toString('utf8'), versionTag)
+      ? stampHtmlWithVersion(data.toString('utf8'), versionTag, bakedScript)
       : data,
   );
   zip.addFile('LightViana-Tablet-Launcher.html', buildAndroidTabletLauncherHtml(versionTag));
@@ -500,6 +518,14 @@ export function buildAndroidPackageZip(
       ff.content,
     );
   }
+  if (showBackupJson) {
+    zip.addFile('lightviana-show-backup.json', showBackupJson);
+    zip.addFile('www/lightviana-show-backup.json', showBackupJson);
+    zip.addFile(
+      'android-studio-project/app/src/main/assets/www/lightviana-show-backup.json',
+      showBackupJson,
+    );
+  }
 
   // Complete Android Studio Gradle WebView wrapper project embedding the compiled console
   const androidPrefix = 'android-studio-project';
@@ -510,7 +536,7 @@ export function buildAndroidPackageZip(
     zip,
     (rel, data) =>
       rel === `${androidPrefix}/app/src/main/assets/www/index.html`
-        ? stampHtmlWithVersion(data.toString('utf8'), versionTag)
+        ? stampHtmlWithVersion(data.toString('utf8'), versionTag, bakedScript)
         : data,
   );
 

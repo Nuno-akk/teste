@@ -8,7 +8,11 @@ import {
   ensureBuiltDist,
 } from './packageBuilder.ts';
 import {buildStandaloneHostServerBundle} from './hostServerBundler.ts';
-import {buildPackageFixturesFiles} from './packageFixtures.ts';
+import {
+  buildBakedWindowScript,
+  buildPackageFixturesFiles,
+  serializeShowBackupJson,
+} from './packageFixtures.ts';
 import {stampHtmlWithVersion} from './packageVersion.ts';
 import {
   buildInstallWindowsBat,
@@ -131,6 +135,7 @@ function buildNsisScript(params: {
         'Uninstall-LightViana.ps1',
         'host-server.cjs',
         'Open-LightViana-AppWindow.bat',
+        'lightviana-show-backup.json',
         'VERSION.txt',
         'server.ts',
         'package.json',
@@ -260,6 +265,7 @@ export function buildWindowsInstallerExe(
     autoLaunch?: boolean;
     includeServerSource?: boolean;
     fixtures?: Fixture[];
+    showBackupPayload?: Record<string, unknown> | null;
     versionNumber?: number;
     versionTag?: string;
   },
@@ -269,6 +275,12 @@ export function buildWindowsInstallerExe(
   const versionNumber = Math.max(1, options?.versionNumber ?? 1);
   const versionTag = options?.versionTag ?? 'V.001';
   const fixtures = options?.fixtures ?? [];
+  const showBackupPayload = options?.showBackupPayload ?? null;
+  const showBackupJson = serializeShowBackupJson(showBackupPayload);
+  const bakedScript = buildBakedWindowScript({
+    fixtures,
+    showBackupPayload,
+  });
   const distDir = ensureBuiltDist(rootDir);
   const distIndexStat = fs.statSync(path.join(distDir, 'index.html'));
   const launcherExePath = path.join(rootDir, 'resources', 'win32', 'LightVianaDMX.exe');
@@ -288,7 +300,12 @@ export function buildWindowsInstallerExe(
     .update(JSON.stringify(fixtures))
     .digest('hex')
     .slice(0, 12);
-  const cacheKey = `${distIndexStat.mtimeMs}:${distIndexStat.size}:${launcherStat.mtimeMs}:${launcherStat.size}:${stubStat?.mtimeMs ?? 0}:${method}:${autoLaunch}:${includeServerSource}:${versionTag}:${fixturesHash}`;
+  const showHash = crypto
+    .createHash('sha1')
+    .update(showBackupJson ?? '')
+    .digest('hex')
+    .slice(0, 12);
+  const cacheKey = `${distIndexStat.mtimeMs}:${distIndexStat.size}:${launcherStat.mtimeMs}:${launcherStat.size}:${stubStat?.mtimeMs ?? 0}:${method}:${autoLaunch}:${includeServerSource}:${versionTag}:${fixturesHash}:${showHash}`;
 
   if (cachedExeResult && cachedExeResult.cacheKey === cacheKey) {
     return cachedExeResult.result;
@@ -307,7 +324,7 @@ export function buildWindowsInstallerExe(
       if (fs.existsSync(stagedDistHtml)) {
         fs.writeFileSync(
           stagedDistHtml,
-          stampHtmlWithVersion(fs.readFileSync(stagedDistHtml, 'utf8'), versionTag),
+          stampHtmlWithVersion(fs.readFileSync(stagedDistHtml, 'utf8'), versionTag, bakedScript),
           'utf8',
         );
       }
@@ -323,6 +340,13 @@ export function buildWindowsInstallerExe(
         const destFile = path.join(stageDir, ff.relativePath);
         fs.mkdirSync(path.dirname(destFile), {recursive: true});
         fs.writeFileSync(destFile, ff.content, 'utf8');
+      }
+      if (showBackupJson) {
+        fs.writeFileSync(
+          path.join(stageDir, 'lightviana-show-backup.json'),
+          showBackupJson,
+          'utf8',
+        );
       }
       fs.writeFileSync(
         path.join(stageDir, 'VERSION.txt'),
@@ -461,6 +485,7 @@ function updatePeChecksum(peBuffer: Buffer): Buffer {
   const stubBuf = fs.readFileSync(sfxStubPath);
   const zipBuf = buildWindowsPackageZip(rootDir, {
     fixtures,
+    showBackupPayload,
     versionTag,
     versionNumber,
     includeLauncherExe: false,

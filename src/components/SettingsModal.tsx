@@ -4,6 +4,7 @@ import {
   Archive,
   BookOpen,
   Check,
+  ChevronDown,
   Download,
   FileText,
   Globe,
@@ -147,6 +148,7 @@ export function SettingsModal({
   const isOnline = useOnlineStatus();
   const isOfflineReady = useOfflineReady();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [isThemeSectionOpen, setIsThemeSectionOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [backupFileName, setBackupFileName] = useState(
     () => `lightviana-backup-${new Date().toISOString().slice(0, 10)}`,
@@ -817,13 +819,27 @@ export function SettingsModal({
             ? `LightViana-DMX-Android-${pendingTag}.html`
             : `LightViana-DMX-Android-${pendingTag}.zip`;
     try {
+      let showBackup: Record<string, unknown> | undefined;
+      if (onBuildBackupPayload) {
+        try {
+          const built = onBuildBackupPayload();
+          if (built && typeof built === 'object' && !Array.isArray(built)) {
+            showBackup = built;
+          }
+        } catch {
+          showBackup = undefined;
+        }
+      }
       const res = await fetch(`/api/admin/download/${target}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${adminToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({fixtures}),
+        body: JSON.stringify({
+          fixtures,
+          ...(showBackup ? {showBackup} : {}),
+        }),
       });
       if (res.status === 401) {
         handleAdminLock();
@@ -1363,111 +1379,149 @@ export function SettingsModal({
             </div>
           </div>
 
-          {/* Theme Selection */}
+          {/* Theme Selection (collapsible) */}
           <div className="border-t border-white/8 pt-4">
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-white">
-              <Palette className="h-3.5 w-3.5 text-sky-400" />
-              <span>{t.settingsThemeLabel}</span>
-            </div>
-            <p className="mb-3 text-xs text-slate-400">{t.settingsThemeHint}</p>
-
-            {(
-              [
-                {key: 'hardware', label: t.settingsThemeGroupHardware},
-                {key: 'classic', label: t.settingsThemeGroupClassic},
-              ] as const
-            ).map((group, groupIdx) => {
-              const items = CONSOLE_THEMES.filter((item) => item.category === group.key);
+            {(() => {
+              const activeThemeMeta = CONSOLE_THEMES.find((item) => item.id === theme);
+              const activeThemeLabel =
+                t.settingsThemeNames[theme]?.name ?? activeThemeMeta?.id ?? theme;
               return (
-                <div key={group.key} className={groupIdx > 0 ? 'mt-4' : ''}>
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    {group.label}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {items.map((item) => {
-                      const selected = theme === item.id;
-                      const label = t.settingsThemeNames[item.id] ?? {
-                        name: item.id,
-                        desc: '',
-                      };
-                      const isHardware = item.category === 'hardware';
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setTheme(item.id)}
-                          aria-pressed={selected}
-                          className={`flex min-h-[60px] items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${
-                            selected
-                              ? 'border-sky-500 bg-sky-500/15 text-white'
-                              : 'border-white/10 bg-[#0B101B] text-slate-300 hover:border-white/25 hover:text-white'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              aria-hidden="true"
-                              className={`relative inline-flex h-9 w-10 shrink-0 overflow-hidden rounded-md border ${
-                                isHardware
-                                  ? 'border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_6px_rgba(0,0,0,0.6)]'
-                                  : 'border-white/15'
-                              }`}
-                              style={{backgroundColor: item.swatchBase}}
-                            >
-                              <span
-                                className="h-full w-3/5"
-                                style={{
-                                  backgroundColor: item.swatchPanel,
-                                  backgroundImage: item.swatchTexture,
-                                  backgroundSize:
-                                    item.id === 'matte-roadcase' ? '5px 5px, 100% 100%' : undefined,
-                                }}
-                              />
-                              <span className="flex h-full w-2/5 flex-col border-l border-black/40">
-                                <span
-                                  className="h-2/3 w-full"
-                                  style={{
-                                    backgroundColor: item.swatchCard,
-                                    backgroundImage: item.swatchTexture,
-                                    backgroundSize:
-                                      item.id === 'matte-roadcase'
-                                        ? '5px 5px, 100% 100%'
-                                        : undefined,
-                                  }}
-                                />
-                                <span
-                                  className="h-1/3 w-full border-t border-black/45"
-                                  style={{backgroundColor: item.swatchAccent}}
-                                />
-                              </span>
-                              {isHardware && (
-                                <span
-                                  className="pointer-events-none absolute inset-0 rounded-md"
-                                  style={{
-                                    boxShadow:
-                                      'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.55)',
-                                  }}
-                                />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold text-white">
-                                {label.name}
-                              </div>
-                              <div className="truncate text-[11px] text-slate-400">
-                                {label.desc}
-                              </div>
-                            </div>
-                          </div>
-                          {selected && (
-                            <Check className="h-4 w-4 shrink-0 text-sky-400" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsThemeSectionOpen((prev) => !prev)}
+                  aria-expanded={isThemeSectionOpen}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#0B101B] px-3.5 py-2.5 text-left transition-colors hover:border-white/25 hover:bg-[#101626]"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-white">
+                    <Palette className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                    <span className="truncate">{t.settingsThemeLabel}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    {activeThemeMeta && (
+                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-3 w-3 rounded-sm border border-white/25"
+                          style={{backgroundColor: activeThemeMeta.swatchAccent}}
+                        />
+                        <span className="hidden max-w-[140px] truncate sm:inline">
+                          {activeThemeLabel}
+                        </span>
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`h-4 w-4 text-slate-400 transition-transform ${
+                        isThemeSectionOpen ? 'rotate-180 text-sky-400' : ''
+                      }`}
+                    />
+                  </span>
+                </button>
               );
-            })}
+            })()}
+
+            {isThemeSectionOpen && (
+              <div className="mt-3">
+                <p className="mb-3 text-xs text-slate-400">{t.settingsThemeHint}</p>
+
+                {(
+                  [
+                    {key: 'hardware', label: t.settingsThemeGroupHardware},
+                    {key: 'classic', label: t.settingsThemeGroupClassic},
+                  ] as const
+                ).map((group, groupIdx) => {
+                  const items = CONSOLE_THEMES.filter((item) => item.category === group.key);
+                  return (
+                    <div key={group.key} className={groupIdx > 0 ? 'mt-4' : ''}>
+                      <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                        {group.label}
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {items.map((item) => {
+                          const selected = theme === item.id;
+                          const label = t.settingsThemeNames[item.id] ?? {
+                            name: item.id,
+                            desc: '',
+                          };
+                          const isHardware = item.category === 'hardware';
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setTheme(item.id)}
+                              aria-pressed={selected}
+                              className={`flex min-h-[60px] items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${
+                                selected
+                                  ? 'border-sky-500 bg-sky-500/15 text-white'
+                                  : 'border-white/10 bg-[#0B101B] text-slate-300 hover:border-white/25 hover:text-white'
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={`relative inline-flex h-9 w-10 shrink-0 overflow-hidden rounded-md border ${
+                                    isHardware
+                                      ? 'border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_6px_rgba(0,0,0,0.6)]'
+                                      : 'border-white/15'
+                                  }`}
+                                  style={{backgroundColor: item.swatchBase}}
+                                >
+                                  <span
+                                    className="h-full w-3/5"
+                                    style={{
+                                      backgroundColor: item.swatchPanel,
+                                      backgroundImage: item.swatchTexture,
+                                      backgroundSize:
+                                        item.id === 'matte-roadcase' ? '5px 5px, 100% 100%' : undefined,
+                                    }}
+                                  />
+                                  <span className="flex h-full w-2/5 flex-col border-l border-black/40">
+                                    <span
+                                      className="h-2/3 w-full"
+                                      style={{
+                                        backgroundColor: item.swatchCard,
+                                        backgroundImage: item.swatchTexture,
+                                        backgroundSize:
+                                          item.id === 'matte-roadcase'
+                                            ? '5px 5px, 100% 100%'
+                                            : undefined,
+                                      }}
+                                    />
+                                    <span
+                                      className="h-1/3 w-full border-t border-black/45"
+                                      style={{backgroundColor: item.swatchAccent}}
+                                    />
+                                  </span>
+                                  {isHardware && (
+                                    <span
+                                      className="pointer-events-none absolute inset-0 rounded-md"
+                                      style={{
+                                        boxShadow:
+                                          'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.55)',
+                                      }}
+                                    />
+                                  )}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="truncate text-xs font-semibold text-white">
+                                    {label.name}
+                                  </div>
+                                  <div className="truncate text-[11px] text-slate-400">
+                                    {label.desc}
+                                  </div>
+                                </div>
+                              </div>
+                              {selected && (
+                                <Check className="h-4 w-4 shrink-0 text-sky-400" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Interface & Touch */}

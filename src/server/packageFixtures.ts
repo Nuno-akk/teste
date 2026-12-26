@@ -161,3 +161,66 @@ export function buildPackageFixturesFiles(
 
   return files;
 }
+
+export const MAX_BAKED_SHOW_BACKUP_BYTES = 8 * 1024 * 1024;
+
+export function serializeShowBackupJson(
+  showBackupPayload?: Record<string, unknown> | null,
+): string | null {
+  if (
+    !showBackupPayload ||
+    typeof showBackupPayload !== 'object' ||
+    Array.isArray(showBackupPayload)
+  ) {
+    return null;
+  }
+  try {
+    const serialized = JSON.stringify(showBackupPayload, null, 2);
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_BAKED_SHOW_BACKUP_BYTES) {
+      return null;
+    }
+    return serialized;
+  } catch {
+    return null;
+  }
+}
+
+export function buildBakedWindowScript(options: {
+  fixtures?: Fixture[];
+  showBackupPayload?: Record<string, unknown> | null;
+  padPalette?: unknown;
+  padRigGroups?: unknown;
+}): string {
+  const scripts: string[] = [];
+  if (Array.isArray(options.fixtures) && options.fixtures.length > 0) {
+    const safeFixtures = JSON.stringify(options.fixtures).replace(/</g, '\\u003c');
+    scripts.push(`window.__LIGHTVIANA_SAVED_FIXTURES__=${safeFixtures};`);
+  }
+  if (Array.isArray(options.padPalette) && options.padPalette.length > 0) {
+    const safePalette = JSON.stringify(options.padPalette).replace(/</g, '\\u003c');
+    scripts.push(`window.__LIGHTVIANA_SAVED_PAD_PALETTE__=${safePalette};`);
+  }
+  if (
+    options.padRigGroups &&
+    typeof options.padRigGroups === 'object' &&
+    !Array.isArray(options.padRigGroups)
+  ) {
+    const safeGroups = JSON.stringify(options.padRigGroups).replace(/</g, '\\u003c');
+    scripts.push(`window.__LIGHTVIANA_SAVED_PAD_GROUPS__=${safeGroups};`);
+  }
+  if (
+    options.showBackupPayload &&
+    typeof options.showBackupPayload === 'object' &&
+    !Array.isArray(options.showBackupPayload)
+  ) {
+    try {
+      const compact = JSON.stringify(options.showBackupPayload).replace(/</g, '\\u003c');
+      if (Buffer.byteLength(compact, 'utf8') <= MAX_BAKED_SHOW_BACKUP_BYTES) {
+        scripts.push(`window.__LIGHTVIANA_SAVED_SHOW_BACKUP__=${compact};`);
+      }
+    } catch {
+      // Skip unserializable show snapshot rather than failing package generation
+    }
+  }
+  return scripts.join('');
+}

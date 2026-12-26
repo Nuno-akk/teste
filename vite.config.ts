@@ -130,7 +130,7 @@ export default defineConfig({
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           globPatterns: ['**/*.{html,ico,png,svg,woff,woff2,webmanifest}'],
           globIgnores: ['assets/**', 'sw.js', 'workbox-*.js'],
           skipWaiting: true,
@@ -195,6 +195,7 @@ export default defineConfig({
       },
     ],
     build: {
+      assetsInlineLimit: 1024 * 1024,
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {

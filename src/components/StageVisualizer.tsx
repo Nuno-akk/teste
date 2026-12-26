@@ -258,12 +258,20 @@ export function StageVisualizer({
   draggingFixtureRef.current = draggingFixtureState;
   const suppressClickRef = useRef(false);
 
+  const emitStageSync = () => {
+    try {
+      window.dispatchEvent(new Event(STAGE_SYNC_EVENT));
+    } catch {
+      // Ignore event dispatch errors
+    }
+  };
+
   const updateStageProps = (updater: (prev: PlacedStageProp[]) => PlacedStageProp[]) => {
-    setStageProps((prev) => {
-      const next = updater(prev);
-      saveStageProps(next);
-      return next;
-    });
+    const next = updater(stagePropsRef.current);
+    stagePropsRef.current = next;
+    saveStageProps(next);
+    setStageProps(next);
+    emitStageSync();
   };
 
   const handleAddStageProp = (kind: StagePropKind) => {
@@ -316,11 +324,11 @@ export function StageVisualizer({
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        setStageProps((prev) => {
-          const next = prev.filter((p) => p.id !== selectedPropId);
-          saveStageProps(next);
-          return next;
-        });
+        const next = stagePropsRef.current.filter((p) => p.id !== selectedPropId);
+        stagePropsRef.current = next;
+        saveStageProps(next);
+        setStageProps(next);
+        emitStageSync();
         setSelectedPropId(null);
       }
     };
@@ -1540,9 +1548,11 @@ export function StageVisualizer({
     drag.moved = true;
     const nextX = Math.max(0.04, Math.min(0.96, nx + drag.offsetX));
     const nextY = Math.max(0.64, Math.min(0.98, ny + drag.offsetY));
-    setStageProps((prev) =>
-      prev.map((p) => (p.id === drag.id ? {...p, x: nextX, y: nextY} : p)),
+    const nextProps = stagePropsRef.current.map((p) =>
+      p.id === drag.id ? {...p, x: nextX, y: nextY} : p,
     );
+    stagePropsRef.current = nextProps;
+    setStageProps(nextProps);
   };
 
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -1568,6 +1578,7 @@ export function StageVisualizer({
     if (drag.moved) {
       suppressClickRef.current = true;
       saveStageProps(stagePropsRef.current);
+      emitStageSync();
     }
     dragPropRef.current = null;
   };

@@ -28,7 +28,10 @@ import {
   peekVersionForTarget,
   stampHtmlWithVersion,
 } from './src/server/packageVersion.ts';
-import {sanitizeFixturesForPackage} from './src/server/packageFixtures.ts';
+import {
+  buildBakedWindowScript,
+  sanitizeFixturesForPackage,
+} from './src/server/packageFixtures.ts';
 import {buildAppSourceBackupZip} from './src/server/sourceBackup.ts';
 import {
   computeDmxFrame,
@@ -62,6 +65,7 @@ import type {
   ChaseSequence,
   ColorFxState,
   Fixture,
+  FixtureOperatingMode,
   FlashFxState,
   GroupDimmerState,
   MoveFxState,
@@ -490,6 +494,7 @@ export interface SyncedShowState {
   fixtureFlashes?: Record<string, boolean>;
   fixtureColors: Record<string, string>;
   fixtureUvs?: Record<string, boolean>;
+  fixtureModes?: Record<string, FixtureOperatingMode>;
   rawDmxOverrides: Record<number, number>;
   padPalette?: Array<{
     id: string;
@@ -550,6 +555,7 @@ function createInitialShowState(): SyncedShowState {
     fixtureFlashes: {},
     fixtureColors: {},
     fixtureUvs: {},
+    fixtureModes: {},
     rawDmxOverrides: {},
     fixtures: structuredClone(DEFAULT_FIXTURES),
     presets: structuredClone(DEFAULT_PRESETS),
@@ -690,6 +696,7 @@ function syncArtNetLoop() {
         fixtureFlashes: s.fixtureFlashes,
         fixtureColors: s.fixtureColors,
         fixtureUvs: s.fixtureUvs,
+        fixtureModes: s.fixtureModes,
         rawDmxOverrides: s.rawDmxOverrides,
         timeSec: elapsedSec,
         audioEnergy: 0,
@@ -1362,41 +1369,32 @@ async function startServer() {
     return sanitizeFixturesForPackage(room.state.fixtures);
   };
 
+  const resolveShowBackupForDownload = (
+    req: express.Request,
+  ): Record<string, unknown> | null => {
+    const raw = (req.body as {showBackup?: unknown} | undefined)?.showBackup;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return raw as Record<string, unknown>;
+    }
+    return null;
+  };
+
   const buildAndroidOfflineHtmlWithMeta = (
     versionTag: string,
     fixturesList: ReturnType<typeof resolveFixturesForDownload>,
+    showBackupPayload?: Record<string, unknown> | null,
   ): Buffer => {
     const distDir = ensureBuiltDist(APP_ROOT_DIR);
     const htmlPath = path.join(distDir, 'index.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
     const room = getOrCreateRoom('MAIN-SHOW');
-    const safeFixturesJson = JSON.stringify(fixturesList).replace(/</g, '\\u003c');
-    const extraScripts: string[] = [
-      `window.__LIGHTVIANA_SAVED_FIXTURES__=${safeFixturesJson};`,
-    ];
-    if (Array.isArray(room.state.padPalette) && room.state.padPalette.length > 0) {
-      const safePaletteJson = JSON.stringify(room.state.padPalette).replace(
-        /</g,
-        '\\u003c',
-      );
-      extraScripts.push(`window.__LIGHTVIANA_SAVED_PAD_PALETTE__=${safePaletteJson};`);
-    }
-    if (
-      room.state.padRigGroups &&
-      typeof room.state.padRigGroups === 'object' &&
-      !Array.isArray(room.state.padRigGroups)
-    ) {
-      const safeGroupsJson = JSON.stringify(room.state.padRigGroups).replace(
-        /</g,
-        '\\u003c',
-      );
-      extraScripts.push(`window.__LIGHTVIANA_SAVED_PAD_GROUPS__=${safeGroupsJson};`);
-    }
-    const stamped = stampHtmlWithVersion(
-      html,
-      versionTag,
-      extraScripts.join(''),
-    );
+    const bakedScript = buildBakedWindowScript({
+      fixtures: fixturesList,
+      showBackupPayload,
+      padPalette: room.state.padPalette,
+      padRigGroups: room.state.padRigGroups,
+    });
+    const stamped = stampHtmlWithVersion(html, versionTag, bakedScript);
     return Buffer.from(stamped, 'utf8');
   };
 
@@ -2024,8 +2022,10 @@ async function startServer() {
       await ensureBuiltDistReady(APP_ROOT_DIR);
       const pendingVer = peekVersionForTarget(APP_ROOT_DIR, 'windows');
       const fixturesList = resolveFixturesForDownload(req);
+      const showBackupPayload = resolveShowBackupForDownload(req);
       const zipBuf = buildWindowsPackageZip(APP_ROOT_DIR, {
         fixtures: fixturesList,
+        showBackupPayload,
         versionTag: pendingVer.versionTag,
         versionNumber: pendingVer.versionNumber,
         includeLauncherExe: false,
@@ -2065,10 +2065,12 @@ async function startServer() {
       await ensureBuiltDistReady(APP_ROOT_DIR);
       const pendingVer = peekVersionForTarget(APP_ROOT_DIR, 'windows-exe');
       const fixturesList = resolveFixturesForDownload(req);
+      const showBackupPayload = resolveShowBackupForDownload(req);
       const built = buildWindowsInstallerExe(APP_ROOT_DIR, {
         autoLaunch: true,
         includeServerSource: true,
         fixtures: fixturesList,
+        showBackupPayload,
         versionNumber: pendingVer.versionNumber,
         versionTag: pendingVer.versionTag,
       });
@@ -2111,8 +2113,10 @@ async function startServer() {
       await ensureBuiltDistReady(APP_ROOT_DIR);
       const pendingVer = peekVersionForTarget(APP_ROOT_DIR, 'android');
       const fixturesList = resolveFixturesForDownload(req);
+      const showBackupPayload = resolveShowBackupForDownload(req);
       const zipBuf = buildAndroidPackageZip(APP_ROOT_DIR, {
         fixtures: fixturesList,
+        showBackupPayload,
         versionTag: pendingVer.versionTag,
         versionNumber: pendingVer.versionNumber,
       });
@@ -2151,9 +2155,11 @@ async function startServer() {
       await ensureBuiltDistReady(APP_ROOT_DIR);
       const pendingVer = peekVersionForTarget(APP_ROOT_DIR, 'android-offline');
       const fixturesList = resolveFixturesForDownload(req);
+      const showBackupPayload = resolveShowBackupForDownload(req);
       const htmlBuf = buildAndroidOfflineHtmlWithMeta(
         pendingVer.versionTag,
         fixturesList,
+        showBackupPayload,
       );
       const committed = allocateNextPackageVersion(APP_ROOT_DIR, 'android-offline');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -3723,6 +3729,13 @@ async function startServer() {
       if (p.fixtureFlashes) room.state.fixtureFlashes = p.fixtureFlashes;
       if (p.fixtureColors) room.state.fixtureColors = p.fixtureColors;
       if (p.fixtureUvs) room.state.fixtureUvs = p.fixtureUvs;
+      if (
+        p.fixtureModes &&
+        typeof p.fixtureModes === 'object' &&
+        !Array.isArray(p.fixtureModes)
+      ) {
+        room.state.fixtureModes = p.fixtureModes;
+      }
       if (p.rawDmxOverrides) room.state.rawDmxOverrides = p.rawDmxOverrides;
       if (Array.isArray(p.padPalette) && p.padPalette.length > 0) {
         room.state.padPalette = p.padPalette;

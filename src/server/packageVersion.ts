@@ -252,7 +252,7 @@ export function stampHtmlWithVersion(
   )};${appUrlScript}${extraWindowScript}</script>`;
 
   if (/<\/head>/i.test(out)) {
-    out = out.replace(/<\/head>/i, `    ${injection}\n  </head>`);
+    out = out.replace(/<\/head>/i, () => `    ${injection}\n  </head>`);
   } else {
     out = `${injection}\n${out}`;
   }

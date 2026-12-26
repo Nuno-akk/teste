@@ -1,8 +1,9 @@
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {
   Check,
   Copy,
   FolderPlus,
+  Hand,
   History,
   Layers,
   Pencil,
@@ -234,6 +235,16 @@ export function BankView({
   const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
   const [editSceneName, setEditSceneName] = useState('');
   const [editSceneColor, setEditSceneColor] = useState('#0EA5E9');
+  const [tapPulse, setTapPulse] = useState(false);
+  const tapPulseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tapPulseTimerRef.current !== null) {
+        window.clearTimeout(tapPulseTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmitBank = (e: React.FormEvent) => {
     e.preventDefault();
@@ -363,6 +374,36 @@ export function BankView({
                 );
               })}
             </div>
+
+            {onTapBpm && (
+              <button
+                type="button"
+                onClick={() => {
+                  onTapBpm();
+                  setTapPulse(true);
+                  if (tapPulseTimerRef.current !== null) {
+                    window.clearTimeout(tapPulseTimerRef.current);
+                  }
+                  tapPulseTimerRef.current = window.setTimeout(() => {
+                    setTapPulse(false);
+                    tapPulseTimerRef.current = null;
+                  }, 150);
+                }}
+                title={
+                  language === 'pt-PT'
+                    ? `Marcar tempo da música (TAP) · ${Math.round(bpm)} BPM`
+                    : `Tap song tempo · ${Math.round(bpm)} BPM`
+                }
+                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono-tabular text-xs font-bold uppercase tracking-wide transition-all active:scale-[0.95] whitespace-nowrap shrink-0 ${
+                  tapPulse
+                    ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.65)]'
+                    : 'border-amber-500/45 bg-amber-500/15 text-amber-200 hover:border-amber-400 hover:bg-amber-500/25 hover:text-white'
+                }`}
+              >
+                <Hand className="h-3.5 w-3.5 shrink-0" />
+                <span>TAP · {Math.round(bpm)}</span>
+              </button>
+            )}
 
             {onOpenAiModal && (
               <button

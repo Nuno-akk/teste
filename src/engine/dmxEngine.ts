@@ -45,6 +45,7 @@ export type FixtureChannelRole =
   | 'unknown';
 
 export function normalizeChannelLabel(label: string): string {
+  if (typeof label !== 'string') return '';
   return label
     .trim()
     .replace(/ß/g, 'ss')
@@ -81,7 +82,8 @@ export function resolveFixtureChannelRole(label: string): FixtureChannelRole {
   if (
     hasWord(
       /\b(color ?wheel|colour ?wheel|roda de cores|rueda de color|roue de couleur|farbrad|ruota colori)\b/,
-    )
+    ) ||
+    /^(?:color|colour|cor|farbe|colore|kleur)(?:\s+\d+)?$/.test(s)
   ) {
     return 'color_wheel';
   }
@@ -89,7 +91,7 @@ export function resolveFixtureChannelRole(label: string): FixtureChannelRole {
   // 2. Programs / Macros / Control / Modes
   if (
     hasWord(
-      /\b(program|programa|macros?|auto|automatic|function|funcao|funcion|fonction|funktion|funzione|control|controlo|controlle|steuerung|modo|mode|effect|efeito|efecto|effet|effekt|reset|lamp|sound|som|audio|music|musica|musik|rainbow|cto|ctb|cct|kelvin)\b/,
+      /\b(programs?|programas?|internos?|macros?|auto|automatic|automatico|function|funcao|funcoes|funcion|fonction|funktion|funzione|control|controlo|controlle|steuerung|modo|mode|effect|efeito|efecto|effet|effekt|reset|lamp|sound|som|audio|music|musica|musik|rainbow|cto|ctb|cct|kelvin)\b/,
     )
   ) {
     return 'macro';
@@ -260,6 +262,28 @@ function perceptualColorDistanceSq(
   return (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db;
 }
 
+function rgbToHueDeg(r: number, g: number, b: number): number {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d <= 0.0001) return 0;
+  let h = 0;
+  if (max === r) {
+    h = ((g - b) / d) % 6;
+  } else if (max === g) {
+    h = (b - r) / d + 2;
+  } else {
+    h = (r - g) / d + 4;
+  }
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+function circularHueDistance(h1: number, h2: number): number {
+  const diff = Math.abs(h1 - h2) % 360;
+  return diff > 180 ? 360 - diff : diff;
+}
+
 export function mapRgbToColorWheelDmx(
   fixture: ColorWheelFixtureHint,
   r: number,
@@ -285,7 +309,7 @@ export function mapRgbToColorWheelDmx(
   const nb = Math.min(255, cb * scale);
   const saturation = (max - min) / max;
 
-  if (options?.isWhiteOverride || saturation < 0.25) {
+  if (options?.isWhiteOverride || saturation < 0.22) {
     const whiteSlots = slots.filter((slot) => slot.isWhite);
     if (whiteSlots.length > 0) {
       let bestWhite = whiteSlots[0];
@@ -302,16 +326,22 @@ export function mapRgbToColorWheelDmx(
     return 0;
   }
 
-  // Prefer saturated dichroic slots when the requested color is chromatic
+  // Prefer saturated dichroic slots using circular hue distance so colors like
+  // Emerald (#10B981) -> Green and Crimson Red (#EF4444) -> Red never drift to Cyan/Orange.
   const chromaticSlots = slots.filter((slot) => !slot.isWhite);
   const candidates = chromaticSlots.length > 0 ? chromaticSlots : slots;
+  const targetHue = rgbToHueDeg(nr, ng, nb);
 
   let bestSlot = candidates[0];
-  let bestDist = Infinity;
+  let bestHueDist = Infinity;
+  let bestRgbDist = Infinity;
   for (const slot of candidates) {
-    const d = perceptualColorDistanceSq(nr, ng, nb, slot.r, slot.g, slot.b);
-    if (d < bestDist) {
-      bestDist = d;
+    const slotHue = rgbToHueDeg(slot.r, slot.g, slot.b);
+    const hd = circularHueDistance(targetHue, slotHue);
+    const rd = perceptualColorDistanceSq(nr, ng, nb, slot.r, slot.g, slot.b);
+    if (hd < bestHueDist - 0.5 || (Math.abs(hd - bestHueDist) <= 0.5 && rd < bestRgbDist)) {
+      bestHueDist = hd;
+      bestRgbDist = rd;
       bestSlot = slot;
     }
   }
@@ -359,12 +389,13 @@ export function resolveFixtureModeProfile(
   fixture: Fixture,
 ): FixtureModeChannelProfile | null {
   if (fixture.type === 'fogger') return null;
-  const labels = fixture.channelLabels?.slice(0, fixture.channelCount) ?? [];
+  if (!Array.isArray(fixture.channelLabels)) return null;
+  const labels = fixture.channelLabels.slice(0, fixture.channelCount);
   if (labels.length === 0) return null;
 
   const sig = `${fixture.manufacturer ?? ''} ${fixture.model ?? ''} ${fixture.name ?? ''}`.toLowerCase();
   const findIdx = (re: RegExp) =>
-    labels.findIndex((lbl) => re.test(normalizeChannelLabel(lbl)));
+    labels.findIndex((lbl) => typeof lbl === 'string' && re.test(normalizeChannelLabel(lbl)));
 
   // lightmaXX Platinum Line CLUB FOUR (7CH Laser): CH1 0-49 OFF, 50-99 Sound, 100-149 Auto, 150-199 Static, 200-255 Dynamic
   if (/club\s*four|lig0009204|lightmaxx.*club/.test(sig)) {
@@ -2523,6 +2554,618 @@ export const DEFAULT_BANKS: SceneBank[] = [
       },
     ],
   },
+  // ── 8 Banks · Música Popular Portuguesa / Festa ("Tric tric" ~143 BPM) ──
+  {
+    id: 'bank-festa-1-abertura',
+    name: 'Festa 1 · Entrada & Aplauso',
+    color: '#FACC15',
+    scenes: [
+      {
+        id: 'sc-ft1-1-saudacao',
+        name: '1 · Saudação Ouro',
+        colorTag: '#FACC15',
+        fadePercent: 25,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'pan_sweep', enabled: true, speed: 58, size: 62, fan: 55, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 60, fade: 25, shift: 40, colors: ['#FACC15', '#FFFFFF', '#2563EB']},
+        beamFx: {goboSpin: false, prism: false, irisPulse: false, uvMode: false, beamSpread: 78, goboValue: 0, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 14, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 20},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.static, pattern: 24, x: 128, y: 120, scanSpeed: 65, dynamicSpeed: 80, staticSize: 225}),
+      },
+      {
+        id: 'sc-ft1-2-branco-azul',
+        name: '2 · Branco & Azul Real',
+        colorTag: '#2563EB',
+        fadePercent: 20,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'tilt_wave', enabled: true, speed: 64, size: 58, fan: 65, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 68, fade: 20, shift: 50, colors: ['#FFFFFF', '#2563EB', '#00E5FF']},
+        beamFx: {goboSpin: true, prism: false, irisPulse: false, uvMode: false, beamSpread: 72, goboValue: 18, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 15, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 25},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 56, x: 128, y: 126, scanSpeed: 42, dynamicSpeed: 52, staticSize: 230}),
+      },
+      {
+        id: 'sc-ft1-3-leque-vermelho',
+        name: '3 · Leque Vermelho Vivo',
+        colorTag: '#EF4444',
+        fadePercent: 18,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 68, size: 66, fan: 75, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 72, fade: 18, shift: 60, colors: ['#EF4444', '#FFFFFF', '#FACC15']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: false, uvMode: false, beamSpread: 82, goboValue: 44, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 96, x: 128, y: 128, scanSpeed: 35, dynamicSpeed: 45, staticSize: 235}),
+      },
+      {
+        id: 'sc-ft1-4-aplauso-brilho',
+        name: '4 · Aplauso Geral',
+        colorTag: '#FFFFFF',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 74, size: 70, fan: 80, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 78, fade: 12, shift: 65, colors: ['#FFFFFF', '#FACC15', '#EF4444']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: true, uvMode: false, beamSpread: 92, goboValue: 0, prismValue: 145},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.auto}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-2-arranque',
+    name: 'Festa 2 · Vermelho & Azul',
+    color: '#EF4444',
+    scenes: [
+      {
+        id: 'sc-ft2-1-vermelho-puro',
+        name: '1 · Vermelho Puro',
+        colorTag: '#EF4444',
+        fadePercent: 15,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'circle', enabled: true, speed: 70, size: 64, fan: 60, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'pulse_fade', enabled: true, speed: 74, fade: 18, shift: 45, colors: ['#EF4444', '#FFFFFF', '#F97316']},
+        beamFx: {goboSpin: true, prism: false, irisPulse: false, uvMode: false, beamSpread: 78, goboValue: 32, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 25},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 40, x: 128, y: 128, scanSpeed: 28, dynamicSpeed: 36, staticSize: 235}),
+      },
+      {
+        id: 'sc-ft2-2-azul-eletrico',
+        name: '2 · Azul Elétrico',
+        colorTag: '#00B4FF',
+        fadePercent: 15,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'figure8', enabled: true, speed: 72, size: 66, fan: 70, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 76, fade: 16, shift: 55, colors: ['#2563EB', '#00E5FF', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: false, uvMode: false, beamSpread: 82, goboValue: 64, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 84, x: 128, y: 128, scanSpeed: 24, dynamicSpeed: 32, staticSize: 240}),
+      },
+      {
+        id: 'sc-ft2-3-duelo-rb',
+        name: '3 · Duelo Vermelho/Azul',
+        colorTag: '#EC4899',
+        fadePercent: 12,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 80, size: 72, fan: 85, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 84, fade: 10, shift: 50, colors: ['#EF4444', '#2563EB', '#FFFFFF']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: true, uvMode: false, beamSpread: 88, goboValue: 0, prismValue: 155},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 132, x: 128, y: 128, scanSpeed: 18, dynamicSpeed: 26, staticSize: 245}),
+      },
+      {
+        id: 'sc-ft2-4-pulso-branco',
+        name: '4 · Corte Branco & Fumo',
+        colorTag: '#FFFFFF',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'ballyhoo', enabled: true, speed: 86, size: 76, fan: 90, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 88, fade: 8, shift: 70, colors: ['#FFFFFF', '#EF4444', '#2563EB']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 96, goboValue: 155, prismValue: 175},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 65},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-3-refrao',
+    name: 'Festa 3 · Refrão Tric Tric',
+    color: '#10B981',
+    scenes: [
+      {
+        id: 'sc-ft3-1-entrada-refrao',
+        name: '1 · Arranque do Refrão',
+        colorTag: '#10B981',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'ballyhoo', enabled: true, speed: 86, size: 78, fan: 85, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 88, fade: 10, shift: 60, colors: ['#10B981', '#EF4444', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 95, goboValue: 155, prismValue: 145},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 40},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 160, x: 128, y: 128, scanSpeed: 12, dynamicSpeed: 20, staticSize: 250}),
+      },
+      {
+        id: 'sc-ft3-2-cores-vivas',
+        name: '2 · Cores Vivas Total',
+        colorTag: '#FACC15',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'figure8', enabled: true, speed: 88, size: 80, fan: 92, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'rainbow', enabled: true, speed: 88, fade: 12, shift: 75, colors: ['#EF4444', '#10B981', '#2563EB']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 168, prismValue: 160},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 45},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 204, x: 128, y: 128, scanSpeed: 8, dynamicSpeed: 16, staticSize: 255}),
+      },
+      {
+        id: 'sc-ft3-3-golpe-ouro',
+        name: '3 · Golpe Branco/Amarelo',
+        colorTag: '#FFFFFF',
+        fadePercent: 8,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 92, size: 82, fan: 95, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 92, fade: 6, shift: 80, colors: ['#FFFFFF', '#FACC15', '#EF4444']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 0, prismValue: 185},
+        flashFx: {blinder: false, strobe: false, strobeRate: 20, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 70},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+      {
+        id: 'sc-ft3-4-cruz-salto',
+        name: '4 · Cruz do Salto',
+        colorTag: '#EF4444',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 90, size: 80, fan: -85, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 90, fade: 8, shift: 65, colors: ['#EF4444', '#2563EB', '#10B981']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: false, uvMode: false, beamSpread: 96, goboValue: 182, prismValue: 150},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 236, x: 128, y: 128, scanSpeed: 6, dynamicSpeed: 14, staticSize: 255}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-4-arraial',
+    name: 'Festa 4 · Arraial Verde/Branco',
+    color: '#22C55E',
+    scenes: [
+      {
+        id: 'sc-ft4-1-esmeralda',
+        name: '1 · Esmeralda & Branco',
+        colorTag: '#22C55E',
+        fadePercent: 20,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'pan_sweep', enabled: true, speed: 66, size: 64, fan: 60, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 70, fade: 20, shift: 50, colors: ['#22C55E', '#FFFFFF', '#FACC15']},
+        beamFx: {goboSpin: true, prism: false, irisPulse: false, uvMode: false, beamSpread: 82, goboValue: 26, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 15, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 25},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.static, pattern: 72, x: 128, y: 120, scanSpeed: 50, dynamicSpeed: 65, staticSize: 230}),
+      },
+      {
+        id: 'sc-ft4-2-bandeira',
+        name: '2 · Verde, Vermelho & Ouro',
+        colorTag: '#EF4444',
+        fadePercent: 16,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'tilt_wave', enabled: true, speed: 74, size: 68, fan: 75, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 78, fade: 14, shift: 45, colors: ['#10B981', '#EF4444', '#FACC15']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: false, uvMode: false, beamSpread: 88, goboValue: 54, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 112, x: 128, y: 128, scanSpeed: 28, dynamicSpeed: 38, staticSize: 240}),
+      },
+      {
+        id: 'sc-ft4-3-roda-arraial',
+        name: '3 · Roda de Arraial',
+        colorTag: '#FACC15',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'circle', enabled: true, speed: 78, size: 72, fan: 82, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'rainbow', enabled: true, speed: 76, fade: 18, shift: 60, colors: ['#22C55E', '#FACC15', '#EF4444']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 92, goboValue: 148, prismValue: 140},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.auto}),
+      },
+      {
+        id: 'sc-ft4-4-alegria-branca',
+        name: '4 · Alegria em Branco',
+        colorTag: '#FFFFFF',
+        fadePercent: 12,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 82, size: 74, fan: 88, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 84, fade: 10, shift: 65, colors: ['#FFFFFF', '#22C55E', '#EF4444']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: false, uvMode: false, beamSpread: 96, goboValue: 0, prismValue: 165},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 40},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 152, x: 128, y: 128, scanSpeed: 20, dynamicSpeed: 30, staticSize: 245}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-5-canto',
+    name: 'Festa 5 · Ponte & Palmas',
+    color: '#2563EB',
+    scenes: [
+      {
+        id: 'sc-ft5-1-coro-azul',
+        name: '1 · Coro Azul & Branco',
+        colorTag: '#2563EB',
+        fadePercent: 22,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'tilt_wave', enabled: true, speed: 62, size: 56, fan: 55, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'ocean', enabled: true, speed: 64, fade: 28, shift: 45, colors: ['#2563EB', '#00E5FF', '#FFFFFF']},
+        beamFx: {goboSpin: false, prism: false, irisPulse: false, uvMode: false, beamSpread: 84, goboValue: 0, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 14, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 20},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.static, pattern: 104, x: 128, y: 118, scanSpeed: 58, dynamicSpeed: 72, staticSize: 225}),
+      },
+      {
+        id: 'sc-ft5-2-palmas-ciano',
+        name: '2 · Palmas Ciano Rápido',
+        colorTag: '#00E5FF',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'pan_sweep', enabled: true, speed: 78, size: 68, fan: 78, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 82, fade: 12, shift: 60, colors: ['#00E5FF', '#FFFFFF', '#2563EB']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 88, goboValue: 64, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 144, x: 128, y: 128, scanSpeed: 24, dynamicSpeed: 34, staticSize: 240}),
+      },
+      {
+        id: 'sc-ft5-3-subida-branca',
+        name: '3 · Subida Branco/Azul',
+        colorTag: '#FFFFFF',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 84, size: 74, fan: 88, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 86, fade: 10, shift: 70, colors: ['#FFFFFF', '#00B4FF', '#FACC15']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 96, goboValue: 155, prismValue: 155},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 55},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+      {
+        id: 'sc-ft5-4-ponte-verde',
+        name: '4 · Ponte Azul & Verde',
+        colorTag: '#10B981',
+        fadePercent: 16,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'figure8', enabled: true, speed: 74, size: 68, fan: 72, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 76, fade: 16, shift: 55, colors: ['#2563EB', '#10B981', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: false, irisPulse: false, uvMode: false, beamSpread: 86, goboValue: 44, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 25},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 188, x: 128, y: 128, scanSpeed: 30, dynamicSpeed: 40, staticSize: 235}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-6-pista',
+    name: 'Festa 6 · Pista Colorida',
+    color: '#EC4899',
+    scenes: [
+      {
+        id: 'sc-ft6-1-magenta-ciano',
+        name: '1 · Magenta & Ciano',
+        colorTag: '#EC4899',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'figure8', enabled: true, speed: 78, size: 72, fan: 78, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 82, fade: 14, shift: 60, colors: ['#EC4899', '#00E5FF', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: false, uvMode: false, beamSpread: 88, goboValue: 148, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 16, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 64, x: 128, y: 128, scanSpeed: 22, dynamicSpeed: 30, staticSize: 245}),
+      },
+      {
+        id: 'sc-ft6-2-arco-iris-vivo',
+        name: '2 · Arco-Íris Vivo',
+        colorTag: '#10B981',
+        fadePercent: 12,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'ballyhoo', enabled: true, speed: 82, size: 76, fan: 85, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'rainbow', enabled: true, speed: 86, fade: 12, shift: 75, colors: ['#EC4899', '#10B981', '#FACC15']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 96, goboValue: 168, prismValue: 150},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.auto}),
+      },
+      {
+        id: 'sc-ft6-3-verde-rosa',
+        name: '3 · Verde Lima & Rosa',
+        colorTag: '#22C55E',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 80, size: 72, fan: 82, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 82, fade: 14, shift: 55, colors: ['#22C55E', '#EC4899', '#2563EB']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: true, uvMode: false, beamSpread: 92, goboValue: 0, prismValue: 140},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 176, x: 128, y: 128, scanSpeed: 18, dynamicSpeed: 26, staticSize: 245}),
+      },
+      {
+        id: 'sc-ft6-4-confete-luz',
+        name: '4 · Confete de Luz',
+        colorTag: '#FACC15',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 88, size: 78, fan: 92, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 90, fade: 8, shift: 80, colors: ['#FACC15', '#EC4899', '#00E5FF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 182, prismValue: 175},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 40},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 224, x: 128, y: 128, scanSpeed: 10, dynamicSpeed: 18, staticSize: 255}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-7-climax',
+    name: 'Festa 7 · Explosão & Fumo',
+    color: '#F97316',
+    scenes: [
+      {
+        id: 'sc-ft7-1-fogo-festa',
+        name: '1 · Fogo de Festa',
+        colorTag: '#F97316',
+        fadePercent: 10,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'ballyhoo', enabled: true, speed: 92, size: 84, fan: 95, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'ember', enabled: true, speed: 92, fade: 10, shift: 75, colors: ['#F97316', '#EF4444', '#FACC15']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 155, prismValue: 165},
+        flashFx: {blinder: false, strobe: false, strobeRate: 20, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 80},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 128, x: 128, y: 128, scanSpeed: 0, dynamicSpeed: 10, staticSize: 255}),
+      },
+      {
+        id: 'sc-ft7-2-relampago',
+        name: '2 · Relâmpago Branco/Azul',
+        colorTag: '#FFFFFF',
+        fadePercent: 6,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'cross', enabled: true, speed: 96, size: 86, fan: 100, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'sparkle', enabled: true, speed: 96, fade: 5, shift: 85, colors: ['#FFFFFF', '#2563EB', '#EF4444']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 182, prismValue: 195},
+        flashFx: {blinder: false, strobe: false, strobeRate: 22, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 75},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+      {
+        id: 'sc-ft7-3-turbina-verde',
+        name: '3 · Turbina Verde/Vermelho',
+        colorTag: '#10B981',
+        fadePercent: 8,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'circle', enabled: true, speed: 94, size: 84, fan: -95, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 94, fade: 8, shift: 75, colors: ['#10B981', '#EF4444', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 168, prismValue: 180},
+        flashFx: {blinder: false, strobe: false, strobeRate: 20, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 55},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.dynamic, pattern: 244, x: 128, y: 128, scanSpeed: 0, dynamicSpeed: 8, staticSize: 255}),
+      },
+      {
+        id: 'sc-ft7-4-apoteose',
+        name: '4 · Apoteose Total',
+        colorTag: '#EF4444',
+        fadePercent: 8,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 96, size: 88, fan: 100, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'rainbow', enabled: true, speed: 96, fade: 8, shift: 90, colors: ['#EF4444', '#FACC15', '#2563EB']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 196, prismValue: 205},
+        flashFx: {blinder: false, strobe: false, strobeRate: 22, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 85},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+    ],
+  },
+  {
+    id: 'bank-festa-8-bis',
+    name: 'Festa 8 · Bis & Despedida',
+    color: '#FFFFFF',
+    scenes: [
+      {
+        id: 'sc-ft8-1-leque-ouro',
+        name: '1 · Leque Ouro & Branco',
+        colorTag: '#FACC15',
+        fadePercent: 22,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'pan_sweep', enabled: true, speed: 62, size: 70, fan: 72, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'split', enabled: true, speed: 66, fade: 22, shift: 45, colors: ['#FFFFFF', '#FACC15', '#2563EB']},
+        beamFx: {goboSpin: false, prism: true, irisPulse: false, uvMode: false, beamSpread: 96, goboValue: 0, prismValue: 114},
+        flashFx: {blinder: false, strobe: false, strobeRate: 14, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 30},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.static, pattern: 164, x: 128, y: 118, scanSpeed: 48, dynamicSpeed: 62, staticSize: 235}),
+      },
+      {
+        id: 'sc-ft8-2-bis-vermelho',
+        name: '2 · Bis Vermelho & Azul',
+        colorTag: '#EF4444',
+        fadePercent: 14,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'figure8', enabled: true, speed: 80, size: 76, fan: 82, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'dual_chase', enabled: true, speed: 82, fade: 14, shift: 60, colors: ['#EF4444', '#2563EB', '#FFFFFF']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 96, goboValue: 155, prismValue: 145},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 35},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.auto}),
+      },
+      {
+        id: 'sc-ft8-3-coro-final',
+        name: '3 · Grande Coro Final',
+        colorTag: '#10B981',
+        fadePercent: 12,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'diamond', enabled: true, speed: 84, size: 80, fan: 90, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'rainbow', enabled: true, speed: 84, fade: 14, shift: 75, colors: ['#10B981', '#FACC15', '#EF4444']},
+        beamFx: {goboSpin: true, prism: true, irisPulse: true, uvMode: false, beamSpread: 100, goboValue: 175, prismValue: 165},
+        flashFx: {blinder: false, strobe: false, strobeRate: 18, smoke: true, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 65},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.sound}),
+      },
+      {
+        id: 'sc-ft8-4-despedida-branca',
+        name: '4 · Luzes Altas Despedida',
+        colorTag: '#FFFFFF',
+        fadePercent: 30,
+        bpm: 143,
+        masterDimmer: 100,
+        moveFx: {pattern: 'snap_home', enabled: false, speed: 30, size: 30, fan: 40, centerPan: 50, centerTilt: 75},
+        colorFx: {pattern: 'static_wash', enabled: true, speed: 20, fade: 60, shift: 20, colors: ['#FFFFFF', '#FACC15', '#2563EB']},
+        beamFx: {goboSpin: false, prism: false, irisPulse: false, uvMode: false, beamSpread: 100, goboValue: 0, prismValue: 0},
+        flashFx: {blinder: false, strobe: false, strobeRate: 12, smoke: false, freeze: false, blackout: false},
+        groupDimmers: {beam: 100, wash: 100, fx: 100, smoke: 15},
+        fixtureDimmers: {},
+        fixtureMutes: {},
+        fixtureColors: {},
+        rawDmxOverrides: buildClubFourOverrides(154, {mode: CLUB_FOUR_DMX_MODES.static, pattern: 200, x: 128, y: 112, scanSpeed: 100, dynamicSpeed: 120, staticSize: 240}),
+      },
+    ],
+  },
+];
+
+export const TRIC_TRIC_BANK_IDS: readonly string[] = [
+  'bank-festa-1-abertura',
+  'bank-festa-2-arranque',
+  'bank-festa-3-refrao',
+  'bank-festa-4-arraial',
+  'bank-festa-5-canto',
+  'bank-festa-6-pista',
+  'bank-festa-7-climax',
+  'bank-festa-8-bis',
 ];
 
 /** Curated lightmaXX CLUB FOUR (7CH) DMX effects (base address 154) woven into the default show banks */
@@ -3115,6 +3758,7 @@ export function computeDmxFrame(input: DmxComputeInput): DmxFrameResult {
     // Write actual 512 DMX channels (strictly all 0s while blackout is active)
     const ch = fixture.dmxStart - 1; // 0-indexed
     const isClubFour = isClubFourLaserFixture(fixture);
+    let snappedColorWheelRgb: {r: number; g: number; b: number} | null = null;
     if (!flashFx.blackout && ch >= 0 && ch < 512) {
       if (isClubFour) {
         const opMode = fixtureModes?.[fixture.id] ?? 'dmx';
@@ -3233,10 +3877,14 @@ export function computeDmxFrame(input: DmxComputeInput): DmxFrameResult {
                 break;
               case 'color_wheel': {
                 const isExplicitWhite = r > 240 && g > 240 && b > 240;
-                universe[ch + offset] = mapRgbToColorWheelDmx(fixture, r, g, b, {
+                const cwDmx = mapRgbToColorWheelDmx(fixture, r, g, b, {
                   isBlack: dmxDimmer <= 0,
                   isWhiteOverride: isExplicitWhite,
                 });
+                universe[ch + offset] = cwDmx;
+                if (dmxDimmer > 0) {
+                  snappedColorWheelRgb = mapColorWheelDmxToRgb(fixture, cwDmx);
+                }
                 break;
               }
               case 'gobo':
@@ -3486,10 +4134,10 @@ export function computeDmxFrame(input: DmxComputeInput): DmxFrameResult {
 
       // Per-fixture built-in Auto / Sound mode override (writes hardware mode & speed channels)
       const opMode = fixtureModes?.[fixture.id] ?? 'dmx';
-      if (opMode !== 'dmx') {
-        const modeProfile = resolveFixtureModeProfile(fixture);
-        if (modeProfile) {
-          const modeCh = ch + modeProfile.modeOffset;
+      const modeProfile = resolveFixtureModeProfile(fixture);
+      if (modeProfile) {
+        const modeCh = ch + modeProfile.modeOffset;
+        if (opMode !== 'dmx') {
           if (modeCh < 512) {
             universe[modeCh] =
               opMode === 'auto' ? modeProfile.autoValue : modeProfile.soundValue;
@@ -3504,6 +4152,17 @@ export function computeDmxFrame(input: DmxComputeInput): DmxFrameResult {
               universe[speedCh] = speedVal;
             }
           }
+        } else if (!isClubFour) {
+          // Ensure Auto/Sound mode channel (and associated speed channel) always return to 0 in DMX mode
+          if (modeCh < 512) {
+            universe[modeCh] = 0;
+          }
+          if (typeof modeProfile.speedOffset === 'number') {
+            const speedCh = ch + modeProfile.speedOffset;
+            if (speedCh < 512) {
+              universe[speedCh] = 0;
+            }
+          }
         }
       }
     }
@@ -3511,9 +4170,9 @@ export function computeDmxFrame(input: DmxComputeInput): DmxFrameResult {
     // Apply raw DMX channel fader overrides (HTP/LTP override per channel)
     let outPanNorm = panNorm;
     let outTiltNorm = tiltNorm;
-    let outR = r;
-    let outG = g;
-    let outB = b;
+    let outR = snappedColorWheelRgb ? snappedColorWheelRgb.r : r;
+    let outG = snappedColorWheelRgb ? snappedColorWheelRgb.g : g;
+    let outB = snappedColorWheelRgb ? snappedColorWheelRgb.b : b;
     let outW = w;
     let outDimmer = finalDimmer;
     let outGoboDmx =

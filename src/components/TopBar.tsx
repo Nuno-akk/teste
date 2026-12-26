@@ -1,4 +1,5 @@
-import {Activity, EyeOff, Radio, Settings, Usb} from 'lucide-react';
+import {useEffect, useRef, useState} from 'react';
+import {Activity, EyeOff, Hand, Radio, Settings, Usb} from 'lucide-react';
 import {type UsbDmxStatus} from '../engine/usbDmxEngine';
 import {type SyncStatus} from '../hooks/useRealtimeSync';
 import {useLanguage} from '../i18n/LanguageContext';
@@ -16,6 +17,7 @@ interface TopBarProps {
   syncStatus?: SyncStatus;
   audioMode?: AudioSourceMode;
   bpm?: number;
+  onTapBpm?: () => void;
   blackoutActive?: boolean;
   onToggleBlackout?: () => void;
 }
@@ -31,10 +33,34 @@ export function TopBar({
   syncStatus = 'standalone',
   audioMode = 'off',
   bpm = 120,
+  onTapBpm,
   blackoutActive = false,
   onToggleBlackout,
 }: TopBarProps) {
   const {t, language} = useLanguage();
+  const [tapFlash, setTapFlash] = useState(false);
+  const tapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current !== null) {
+        window.clearTimeout(tapTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleTapClick = () => {
+    if (!onTapBpm) return;
+    onTapBpm();
+    setTapFlash(true);
+    if (tapTimerRef.current !== null) {
+      window.clearTimeout(tapTimerRef.current);
+    }
+    tapTimerRef.current = window.setTimeout(() => {
+      setTapFlash(false);
+      tapTimerRef.current = null;
+    }, 150);
+  };
 
   const navItems: Array<{id: ConsoleTab; label: string}> = [
     {id: 'live', label: t.navLive},
@@ -178,6 +204,33 @@ export function TopBar({
               {audioShortLabel}
             </span>
           </button>
+
+          {/* Global TAP Tempo Button */}
+          {onTapBpm && (
+            <button
+              type="button"
+              onClick={handleTapClick}
+              title={
+                language === 'pt-PT'
+                  ? `Marcar tempo da música (TAP) · ${Math.round(bpm)} BPM`
+                  : `Tap song tempo · ${Math.round(bpm)} BPM`
+              }
+              aria-label={
+                language === 'pt-PT'
+                  ? `TAP tempo ${Math.round(bpm)} BPM`
+                  : `TAP tempo ${Math.round(bpm)} BPM`
+              }
+              className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono-tabular text-[11px] font-bold uppercase tracking-wide whitespace-nowrap transition-all active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                tapFlash
+                  ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                  : 'border-amber-500/45 bg-amber-500/15 text-amber-200 hover:border-amber-400 hover:bg-amber-500/25 hover:text-white'
+              }`}
+            >
+              <Hand className="h-3.5 w-3.5 shrink-0" />
+              <span>TAP</span>
+              <span className="lg:hidden">{Math.round(bpm)}</span>
+            </button>
+          )}
 
           {/* Quick Global Blackout Key */}
           {onToggleBlackout && (

@@ -322,6 +322,7 @@ export const PAD_RIG_GROUP_ICON_OPTIONS: Array<{
   {kind: 'laser', type: 'moving_head', model: 'laser', labelPt: 'Laser', labelEn: 'Laser'},
   {kind: 'scanner', type: 'moving_head', model: 'scanner', labelPt: 'Scanner', labelEn: 'Scanner'},
   {kind: 'uv_bar', type: 'pixel_bar', model: 'uv bar', labelPt: 'UV Bar', labelEn: 'UV Bar'},
+  {kind: 'fogger', type: 'fogger', model: 'fogger', labelPt: 'Fumo / Smoke', labelEn: 'Smoke'},
 ];
 
 export function iconKindToThumbnailHint(

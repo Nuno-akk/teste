@@ -38,6 +38,9 @@ function ensurePhotorealAssets() {
       stageImgReady = true;
     };
     stageImg.src = stagePhotoUrl;
+    if (stageImg.complete && stageImg.naturalWidth > 0) {
+      stageImgReady = true;
+    }
   }
   if (!hazeImg) {
     hazeImg = new Image();
@@ -46,6 +49,9 @@ function ensurePhotorealAssets() {
       hazeImgReady = true;
     };
     hazeImg.src = hazePhotoUrl;
+    if (hazeImg.complete && hazeImg.naturalWidth > 0) {
+      hazeImgReady = true;
+    }
   }
   if (!beamImg) {
     beamImg = new Image();
@@ -54,6 +60,9 @@ function ensurePhotorealAssets() {
       beamImgReady = true;
     };
     beamImg.src = beamPhotoUrl;
+    if (beamImg.complete && beamImg.naturalWidth > 0) {
+      beamImgReady = true;
+    }
   }
   if (!goboPoolImg) {
     goboPoolImg = new Image();
@@ -62,6 +71,9 @@ function ensurePhotorealAssets() {
       goboPoolImgReady = true;
     };
     goboPoolImg.src = goboPoolPhotoUrl;
+    if (goboPoolImg.complete && goboPoolImg.naturalWidth > 0) {
+      goboPoolImgReady = true;
+    }
   }
 }
 
